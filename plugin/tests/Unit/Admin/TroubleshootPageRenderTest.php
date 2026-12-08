@@ -159,6 +159,76 @@ final class TroubleshootPageRenderTest extends TestCase {
 		self::assertStringNotContainsString( 'MCP route unavailable', $html );
 	}
 
+	public function test_stonewrights_own_adapter_is_named_with_its_version_as_information(): void {
+		( new \ReflectionProperty( McpAbilitiesCompatibilityPreflight::class, 'current' ) )->setValue(
+			null,
+			[ 'compatible' => true, 'adapter' => [ 'selected_owner' => 'plugin:stonewright', 'selected_version' => '0.6.1', 'foreign_runtime' => false ], 'abilities' => [], 'blocking_reasons' => [] ]
+		);
+
+		$html = self::render();
+
+		self::assertStringContainsString( 'MCP adapter in use', $html );
+		self::assertStringContainsString( 'The MCP adapter bundled with Stonewright (version 0.6.1) serves the MCP route.', $html );
+		self::assertDoesNotMatchRegularExpression( '/sw-ui-callout--warn[^<]*>.*?MCP adapter in use/s', $html );
+	}
+
+	public function test_an_adapter_outside_the_tested_range_is_a_warning_that_names_the_range(): void {
+		self::runtime( true, [], true );
+
+		$html = self::render();
+
+		self::assertMatchesRegularExpression( '/sw-ui-callout--warn[^<]*>.*?MCP adapter in use/s', $html );
+		self::assertStringContainsString( 'outside the range Stonewright is tested with', $html );
+	}
+	/** @return array<string,array<string,mixed>> */
+	private static function left_out( string $server, string $kind, array $names, int $count ): array {
+		return [
+			'fingerprint-' . $server . $kind => [
+				'server'          => $server,
+				'kind'            => $kind,
+				'names'           => $names,
+				'count'           => $count,
+				'adapter_owner'   => 'plugin:foreign-seo',
+				'adapter_version' => '0.5.0',
+				'first_seen'      => time() - 3600,
+				'last_seen'       => time() - 60,
+			],
+		];
+	}
+
+	public function test_tools_a_server_had_to_leave_out_are_listed_as_a_warning(): void {
+		self::runtime( true, [], true );
+		$GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'] = self::left_out( 'mcp-adapter-default-server', 'tools', [ 'acme/missing', 'acme/gone' ], 12 );
+
+		$html = self::render();
+
+		self::assertStringContainsString( 'Left out of an MCP server', $html );
+		self::assertStringContainsString( 'mcp-adapter-default-server', $html );
+		self::assertStringContainsString( 'acme/missing, acme/gone', $html );
+		self::assertStringContainsString( '12', $html );
+		self::assertStringContainsString( '0.5.0', $html );
+		self::assertMatchesRegularExpression( '/sw-ui-callout--warn[^<]*>.*?Left out of an MCP server/s', $html );
+		self::assertStringContainsString( 'Runtime contract compatible', $html, 'the route itself still works' );
+		self::assertStringContainsString( 'no ability is registered under these names', $html );
+		self::assertStringNotContainsString( 'Another plugin listed them', $html, 'the names may be the adapter\'s own or Stonewright\'s' );
+	}
+
+	public function test_a_record_names_are_escaped(): void {
+		self::runtime( true, [], true );
+		$GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'] = self::left_out( 'mcp-adapter-default-server', 'tools', [ 'acme/a&b' ], 1 );
+
+		$html = self::render();
+
+		self::assertStringContainsString( 'acme/a&amp;b', $html );
+		self::assertStringNotContainsString( 'acme/a&b', $html );
+	}
+
+	public function test_nothing_is_said_about_left_out_tools_when_none_were(): void {
+		self::runtime( true, [], true );
+
+		self::assertStringNotContainsString( 'Left out of an MCP server', self::render() );
+	}
+
 	public function test_the_page_refuses_without_manage_options(): void {
 		$GLOBALS['stonewright_test_user_caps'] = [];
 

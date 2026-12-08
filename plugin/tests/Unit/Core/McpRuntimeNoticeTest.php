@@ -246,4 +246,37 @@ final class McpRuntimeNoticeTest extends TestCase {
 
 		self::assertSame( [], $GLOBALS['stonewright_test_rest_routes'] );
 	}
-}
+
+	public function test_while_another_plugins_adapter_works_no_plugin_header_is_read(): void {
+		self::runtime( true, [], true );
+		$GLOBALS['stonewright_test_get_plugins_calls'] = 0;
+
+		McpRuntimeNotice::register_fallback_routes();
+		self::html( 'dashboard' );
+		self::html( 'stonewright_page_stonewright-status' );
+
+		self::assertSame( 0, $GLOBALS['stonewright_test_get_plugins_calls'] );
+	}
+
+	public function test_a_dismissal_that_is_still_hidden_does_not_build_the_text(): void {
+		self::runtime( false, [ 'adapter_abi_incompatible' ] );
+		$now = 1_800_000_000;
+		McpRuntimeNotice::dismiss( 7, $now );
+		$GLOBALS['stonewright_test_get_plugins_calls'] = 0;
+
+		self::assertSame( '', self::html( 'stonewright_page_stonewright-status', $now + 60 ) );
+
+		self::assertSame( 0, $GLOBALS['stonewright_test_get_plugins_calls'] );
+	}
+
+	/** The token of a stored dismissal is what users already have: the algorithm of the release, written out. */
+	public function test_a_dismissal_stored_under_the_token_of_the_release_still_hides_the_notice(): void {
+		self::runtime( false, [ 'adapter_abi_incompatible' ] );
+		$reasons = [ 'adapter_abi_incompatible' ];
+		sort( $reasons );
+		$token = substr( hash( 'sha256', implode( '|', [ 'plugin:foreign-seo', '0.4.0', implode( ',', $reasons ) ] ) ), 0, 16 );
+		$now   = 1_800_000_000;
+		$GLOBALS['stonewright_test_user_meta'][7][ McpRuntimeNotice::DISMISS_META ] = [ 'cause' => $token, 'until' => $now + 3600 ];
+
+		self::assertSame( '', self::html( 'stonewright_page_stonewright-status', $now ) );
+	}}

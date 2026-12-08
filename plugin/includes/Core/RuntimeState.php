@@ -35,6 +35,8 @@ final class RuntimeState {
 		'stonewright_rescue_mu_state',
 		'stonewright_widget_scan_cache',
 		'stonewright_mcp_preflight',
+		'stonewright_mcp_dropped_components',
+		'stonewright_mcp_conflict_logged',
 		'stonewright_lock_',
 		'stonewright_rescue_key_',
 		'stonewright_rescue_sess_',

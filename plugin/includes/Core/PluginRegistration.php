@@ -218,9 +218,10 @@ final class PluginRegistration {
 		$compatibility = McpAbilitiesCompatibilityPreflight::cached();
 		if ( $compatibility['compatible'] && class_exists( \WP\MCP\Core\McpAdapter::class ) ) {
 			McpDefaultServerGuard::register();
+			McpServerComponents::register();
 			\WP\MCP\Core\McpAdapter::instance();
 		} elseif ( ! $compatibility['compatible'] ) {
-			Logger::warning( 'mcp_adapter_ownership_conflict', [ 'preflight' => $compatibility ] );
+			McpAbilitiesCompatibilityPreflight::log_conflict_once( $compatibility );
 		}
 	}
 

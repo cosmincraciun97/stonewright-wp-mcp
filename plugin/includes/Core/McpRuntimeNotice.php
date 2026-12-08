@@ -58,16 +58,15 @@ final class McpRuntimeNotice {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$status = McpRuntimeStatus::current();
-		if ( McpRuntimeStatus::BLOCKED !== $status['state'] ) {
-			return;
-		}
 		if ( ! str_contains( $screen_id, 'stonewright' ) && ! in_array( $screen_id, self::WIDE_SCREENS, true ) ) {
 			return;
 		}
-		if ( self::is_dismissed( get_current_user_id(), $status, $now ?? time() ) ) {
+		// The state and the dismissal come from the raw report. The status, whose text names the plugin that owns the
+		// adapter, is built only when the notice is shown: building it reads the header of every installed plugin.
+		if ( McpRuntimeStatus::BLOCKED !== McpRuntimeStatus::state() || self::is_dismissed( get_current_user_id(), $now ?? time() ) ) {
 			return;
 		}
+		$status = McpRuntimeStatus::current();
 
 		echo '<div class="notice notice-error stonewright-notice"><p><strong>Stonewright:</strong> ';
 		echo esc_html( $status['summary'] );
@@ -105,14 +104,13 @@ final class McpRuntimeNotice {
 			$user_id,
 			self::DISMISS_META,
 			[
-				'cause' => self::cause_key( McpRuntimeStatus::current() ),
+				'cause' => self::current_cause(),
 				'until' => ( $now ?? time() ) + self::DISMISS_SECONDS,
 			]
 		);
 	}
 
-	/** @param array<string,mixed> $status */
-	private static function is_dismissed( int $user_id, array $status, int $now ): bool {
+	private static function is_dismissed( int $user_id, int $now ): bool {
 		if ( $user_id <= 0 ) {
 			return false;
 		}
@@ -120,28 +118,17 @@ final class McpRuntimeNotice {
 
 		return is_array( $stored )
 			&& (int) ( $stored['until'] ?? 0 ) > $now
-			&& hash_equals( (string) ( $stored['cause'] ?? '' ), self::cause_key( $status ) );
+			&& hash_equals( (string) ( $stored['cause'] ?? '' ), self::current_cause() );
 	}
 
-	/**
-	 * What is blocking the route, as one short token: another owner, version or reason is another cause.
-	 *
-	 * @param array<string,mixed> $status
-	 */
-	private static function cause_key( array $status ): string {
-		$reasons = array_map( 'strval', (array) ( $status['blocking_reasons'] ?? [] ) );
-		sort( $reasons );
-
-		return substr(
-			hash( 'sha256', implode( '|', [ (string) ( $status['adapter_owner'] ?? '' ), (string) ( $status['adapter_version'] ?? '' ), implode( ',', $reasons ) ] ) ),
-			0,
-			16
-		);
+	/** What is blocking the route now, as the token a dismissal is stored under; another owner, version or reason is another cause. */
+	private static function current_cause(): string {
+		return McpRuntimeStatus::report_cause( McpAbilitiesCompatibilityPreflight::current() ?? [] );
 	}
 
 	/** Gives both Stonewright routes an answer that says why they cannot serve MCP requests. */
 	public static function register_fallback_routes(): void {
-		if ( McpRuntimeStatus::BLOCKED !== McpRuntimeStatus::current()['state'] ) {
+		if ( McpRuntimeStatus::BLOCKED !== McpRuntimeStatus::state() ) {
 			return;
 		}
 		foreach ( [ ServerRegistration::ROUTE, ServerRegistration::OAUTH_ROUTE ] as $route ) {

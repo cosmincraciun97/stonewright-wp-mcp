@@ -269,6 +269,17 @@ final class McpPreflightCacheTest extends TestCase {
 		}
 	}
 
+	public function test_a_plugin_or_theme_change_forgets_what_a_server_left_out(): void {
+		McpAbilitiesCompatibilityPreflight::register();
+
+		foreach ( [ 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'switch_theme' ] as $hook ) {
+			$GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'] = [ 'f' => [ 'server' => 's', 'kind' => 'tools', 'names' => [ 'a/b' ], 'count' => 1, 'adapter_owner' => '', 'adapter_version' => '', 'first_seen' => time(), 'last_seen' => time() ] ];
+
+			do_action( $hook, 'some/plugin.php', false );
+
+			self::assertSame( [], $GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'], $hook . ' forgets the record' );
+		}
+	}
 	public function test_plugin_registration_registers_the_forget_hooks(): void {
 		$source = (string) file_get_contents( dirname( __DIR__, 3 ) . '/includes/Core/PluginRegistration.php' );
 
