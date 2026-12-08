@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Stonewright\WpMcp\Core;
 
+use Stonewright\WpMcp\Admin\AdminScreens;
 use Stonewright\WpMcp\Security\SitePressure;
 use Stonewright\WpMcp\Support\LateLoad;
 
@@ -305,20 +306,14 @@ final class RescueInstaller {
 	}
 
 	/**
-	 * Says so on admin_notices when the helper cannot be installed. Shown to administrators, on the
-	 * Plugins screen, the Dashboard and the Stonewright pages.
+	 * Says so on admin_notices when the helper cannot be installed. Shown to administrators, on Stonewright's
+	 * screens.
 	 */
 	public static function admin_notice(): void {
-		if ( ! current_user_can( 'manage_options' ) || ! self::on_notice_screen() ) {
+		if ( ! current_user_can( 'manage_options' ) || ! AdminScreens::is_stonewright_screen() ) {
 			return;
 		}
-		$state = self::remembered_notice_state();
-		if ( null === $state ) {
-			$state = self::status()['state'];
-			if ( in_array( $state, [ 'missing', 'modified' ], true ) && self::recently_failed() ) {
-				$state = 'unwritable';
-			}
-		}
+		$state = self::notice_state();
 		if ( 'unwritable' === $state ) {
 			$text = sprintf(
 				/* translators: %s: folder path. */
@@ -336,7 +331,29 @@ final class RescueInstaller {
 		} else {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Stonewright rescue helper.', 'stonewright' ) . '</strong> ' . esc_html( $text ) . '</p></div>';
+		echo '<div class="notice notice-warning stonewright-notice"><p><strong>' . esc_html__( 'Stonewright rescue helper.', 'stonewright' ) . '</strong> ' . esc_html( $text ) . '</p></div>';
+	}
+
+	/**
+	 * What the notice would say about the helper: 'unwritable', 'file_mods_disabled' or 'source_invalid' when it has
+	 * something to say, any other state when it has not. The remembered check answers first, so a healthy site reads
+	 * no file. The menu count asks it too.
+	 */
+	public static function notice_state(): string {
+		$state = self::remembered_notice_state();
+		if ( null === $state ) {
+			$state = self::status()['state'];
+			if ( in_array( $state, [ 'missing', 'modified' ], true ) && self::recently_failed() ) {
+				$state = 'unwritable';
+			}
+		}
+
+		return (string) $state;
+	}
+
+	/** Whether the helper has a problem that the notice names. */
+	public static function has_notice(): bool {
+		return in_array( self::notice_state(), [ 'unwritable', 'file_mods_disabled', 'source_invalid' ], true );
 	}
 
 	// -----------------------------------------------------------------------
@@ -618,14 +635,6 @@ final class RescueInstaller {
 		}
 	}
 
-	private static function on_notice_screen(): bool {
-		if ( ! function_exists( 'get_current_screen' ) ) {
-			return true;
-		}
-		$screen = get_current_screen();
-		$id     = is_object( $screen ) ? (string) $screen->id : '';
-		return '' === $id || in_array( $id, [ 'plugins', 'dashboard' ], true ) || str_contains( $id, 'stonewright' );
-	}
 
 	/** A modified helper was replaced: one audit row, no detail about the other file. */
 	private static function audit_repair(): void {

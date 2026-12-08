@@ -52,7 +52,7 @@ final class RescueBootstrapTest extends TestCase {
 		self::assertContains( [ RescueInstaller::class, 'maybe_upgrade' ], self::callbacks( 'init' ) );
 		self::assertContains( [ RescueInstaller::class, 'on_admin_init' ], self::callbacks( 'admin_init' ) );
 		self::assertContains( [ RescueInstaller::class, 'admin_notice' ], self::callbacks( 'admin_notices' ) );
-		self::assertContains( [ RescueInstaller::class, 'admin_notice' ], self::callbacks( 'network_admin_notices' ) );
+		self::assertSame( [], self::callbacks( 'network_admin_notices' ), 'Stonewright has no screen in the network admin, so the notice is not hooked there.' );
 	}
 
 	public function test_an_update_asks_for_a_check_of_the_helper(): void {

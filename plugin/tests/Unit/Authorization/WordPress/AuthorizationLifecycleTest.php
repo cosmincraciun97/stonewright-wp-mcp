@@ -12,6 +12,7 @@ use Stonewright\WpMcp\Authorization\WordPress\Housekeeping;
 use Stonewright\WpMcp\Authorization\WordPress\KeyRecoveryNotice;
 use Stonewright\WpMcp\Authorization\WordPress\RowKeys;
 use Stonewright\WpMcp\Authorization\WordPress\StorageTables;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\StonewrightMenu;
 use Stonewright\WpMcp\Tests\Unit\Authorization\Fixtures\ScriptedClock;
 use Stonewright\WpMcp\Tests\Unit\Authorization\WordPress\Fixtures\FakeTables;
 use Stonewright\WpMcp\Tests\Unit\Authorization\WordPress\Fixtures\FakeWpdb;
@@ -34,6 +35,8 @@ final class AuthorizationLifecycleTest extends TestCase {
 	private string|false $previous_log = false;
 
 	protected function setUp(): void {
+		StonewrightMenu::register();
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
 		StorageRig::reset_globals();
 		$GLOBALS['stonewright_test_transients'] = [];
 		$GLOBALS['stonewright_test_transient_ttls'] = [];
@@ -76,6 +79,7 @@ final class AuthorizationLifecycleTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		StonewrightMenu::reset();
 		AuthorizationLifecycle::use_storage( null );
 		ini_set( 'error_log', (string) $this->previous_log );
 		@unlink( $this->log_file );

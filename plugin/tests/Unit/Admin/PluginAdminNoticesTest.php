@@ -6,9 +6,12 @@ namespace Stonewright\WpMcp\Tests\Unit\Admin;
 use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Admin\AdminBootstrap;
 use Stonewright\WpMcp\Core\PluginRegistration;
+use Stonewright\WpMcp\Core\RescueInstaller;
 use Stonewright\WpMcp\Core\VendorGuard;
 use Stonewright\WpMcp\Sandbox\CrashRecovery;
 use Stonewright\WpMcp\Sandbox\SandboxFiles;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\NoticeStates;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\StonewrightMenu;
 
 /**
  * The notices the plugin prints through admin_notices appear on Stonewright pages too.
@@ -25,6 +28,8 @@ final class PluginAdminNoticesTest extends TestCase {
 	private array $created_files = [];
 
 	protected function setUp(): void {
+		StonewrightMenu::register();
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
 		$GLOBALS['stonewright_test_user_caps']       = [ 'manage_options' => true ];
 		$GLOBALS['stonewright_test_options']         = [];
 		$GLOBALS['stonewright_test_environment_type'] = 'production';
@@ -32,6 +37,7 @@ final class PluginAdminNoticesTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		StonewrightMenu::reset();
 		foreach ( $this->created_files as $file ) {
 			if ( is_file( $file ) ) {
 				unlink( $file );
@@ -43,6 +49,7 @@ final class PluginAdminNoticesTest extends TestCase {
 		$GLOBALS['stonewright_test_environment_type'] = 'local';
 		unset( $GLOBALS['stonewright_test_home_url'] );
 		VendorGuard::reset_for_tests();
+		NoticeStates::cleanup();
 	}
 
 	/** Every notice root a callback printed, as its class attribute. @return list<string> */
@@ -81,6 +88,12 @@ final class PluginAdminNoticesTest extends TestCase {
 		VendorGuard::set_error_for_tests( VendorGuard::missing_vendor_error() );
 
 		self::assert_owned( self::notice_classes( [ VendorGuard::class, 'render_admin_notice' ] ), 'The missing dependency notice' );
+	}
+
+	public function test_the_rescue_helper_notice_is_marked_as_the_plugins(): void {
+		NoticeStates::arrange( 'rescue_helper' );
+
+		self::assert_owned( self::notice_classes( [ RescueInstaller::class, 'admin_notice' ] ), 'The rescue helper notice' );
 	}
 
 	public function test_the_sandbox_crash_notice_is_marked_as_the_plugins(): void {

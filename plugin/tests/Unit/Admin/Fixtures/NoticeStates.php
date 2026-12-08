@@ -100,14 +100,13 @@ final class NoticeStates {
 		RescueInstaller::override_source( null );
 		VendorGuard::reset_for_tests();
 		McpAbilitiesCompatibilityPreflight::reset_for_tests();
-		StorageRig::reset_globals();
 		unset( $GLOBALS['stonewright_test_home_url'], $GLOBALS['stonewright_test_extra_plugins'] );
 		$GLOBALS['stonewright_test_environment_type'] = 'local';
 		$GLOBALS['stonewright_test_options']          = [];
 	}
 
 	private static function storage_without_keys(): AuthorizationStorage {
-		StorageRig::reset_globals();
+		unset( $GLOBALS['stonewright_test_options'][ CredentialKeys::PRIVATE_KEY_OPTION ], $GLOBALS['stonewright_test_options'][ CredentialKeys::ENCRYPTION_KEY_OPTION ] );
 		$db   = new Database( new FakeWpdb( new FakeTables() ) );
 		$keys = new CredentialKeys(
 			$db,

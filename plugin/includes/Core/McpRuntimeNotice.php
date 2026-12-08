@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Stonewright\WpMcp\Core;
 
+use Stonewright\WpMcp\Admin\AdminScreens;
 use WP_Error;
 
 /**
@@ -17,7 +18,7 @@ use WP_Error;
  * `/wp-json/mcp/stonewright` is told "no route", which says nothing about the cause. This class makes the
  * cause visible in two places and changes nothing else:
  *
- * - an administrator sees an error notice on every Stonewright screen, the Plugins screen and the Dashboard that
+ * - an administrator sees an error notice on Stonewright's screens that
  *   names the plugin that owns the adapter, its version, and what to do. Each user can dismiss it for 7 days; it
  *   comes back at once when the cause changes (another owner, another version or other reasons);
  * - the two Stonewright routes answer HTTP 503 with the same explanation instead of "no route".
@@ -35,9 +36,6 @@ final class McpRuntimeNotice {
 
 	public const DISMISS_SECONDS = 604800;
 
-	/** Screens other than Stonewright's that show the notice. */
-	private const WIDE_SCREENS = [ 'plugins', 'dashboard' ];
-
 	public static function register(): void {
 		add_action( 'admin_notices', [ self::class, 'on_admin_notices' ] );
 		add_action( 'admin_post_' . self::DISMISS_ACTION, [ self::class, 'handle_dismiss' ] );
@@ -47,7 +45,7 @@ final class McpRuntimeNotice {
 
 	/** WordPress hands do_action() callbacks an empty string when the action has no arguments, so the screen is read here. */
 	public static function on_admin_notices(): void {
-		self::render( self::current_screen_id() );
+		self::render( AdminScreens::current_id() );
 	}
 
 	/**
@@ -55,10 +53,7 @@ final class McpRuntimeNotice {
 	 * @param int|null $now       The time to judge a dismissal by; the current time when null.
 	 */
 	public static function render( string $screen_id, ?int $now = null ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		if ( ! str_contains( $screen_id, 'stonewright' ) && ! in_array( $screen_id, self::WIDE_SCREENS, true ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! AdminScreens::is_stonewright_screen( $screen_id ) ) {
 			return;
 		}
 		// The state and the dismissal come from the raw report. The status, whose text names the plugin that owns the
@@ -71,7 +66,7 @@ final class McpRuntimeNotice {
 		echo '<div class="notice notice-error stonewright-notice"><p><strong>Stonewright:</strong> ';
 		echo esc_html( $status['summary'] );
 		echo '</p><p>' . esc_html( $status['remedy'] ) . '</p>';
-		if ( ! str_contains( $screen_id, 'troubleshoot' ) ) {
+		if ( AdminScreens::id_for( 'stonewright-troubleshoot' ) !== $screen_id ) {
 			echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=stonewright-troubleshoot' ) ) . '">';
 			echo esc_html__( 'Open Troubleshoot', 'stonewright' );
 			echo '</a></p>';
@@ -79,6 +74,22 @@ final class McpRuntimeNotice {
 		echo '<p><a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::DISMISS_ACTION ), self::DISMISS_ACTION ) ) . '">';
 		echo esc_html__( 'Dismiss for 7 days', 'stonewright' );
 		echo '</a></p></div>';
+	}
+
+	/**
+	 * Whether the current user would see the notice on a Stonewright screen: the route is blocked and this user has not
+	 * dismissed the cause. The count on the menu entry asks it.
+	 *
+	 * @param int|null $now The time to judge a dismissal by; the current time when null.
+	 */
+	public static function is_active_for_current_user( ?int $now = null ): bool {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
+		// The count on the menu entry runs on every admin page, so it never builds the status: that reads the header of
+		// every installed plugin. The state and the dismissal come from the raw report, as in render().
+		return McpRuntimeStatus::BLOCKED === McpRuntimeStatus::state() && ! self::is_dismissed( get_current_user_id(), $now ?? time() );
 	}
 
 	/** Hides the notice for the current user for 7 days; the cause is read here, never taken from the request. */
@@ -158,13 +169,5 @@ final class McpRuntimeNotice {
 			[ 'status' => 503 ]
 		);
 	}
-
-	private static function current_screen_id(): string {
-		if ( ! function_exists( 'get_current_screen' ) ) {
-			return '';
-		}
-		$screen = get_current_screen();
-
-		return is_object( $screen ) ? (string) $screen->id : '';
-	}
 }
+

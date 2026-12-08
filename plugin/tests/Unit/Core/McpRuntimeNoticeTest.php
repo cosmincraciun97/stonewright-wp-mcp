@@ -6,6 +6,7 @@ namespace Stonewright\WpMcp\Tests\Unit\Core;
 use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Core\McpAbilitiesCompatibilityPreflight;
 use Stonewright\WpMcp\Core\McpRuntimeNotice;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\StonewrightMenu;
 
 /**
  * The admin notice and the explicit route answer that replace a silent "no route" when no usable MCP
@@ -16,6 +17,8 @@ use Stonewright\WpMcp\Core\McpRuntimeNotice;
 final class McpRuntimeNoticeTest extends TestCase {
 
 	protected function setUp(): void {
+		StonewrightMenu::register();
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
 		$GLOBALS['stonewright_test_extra_plugins'] = [ 'foreign-seo/foreign-seo.php' => [ 'Name' => 'Foreign SEO Suite', 'Version' => '2.0.0' ] ];
 		$GLOBALS['stonewright_test_user_caps']     = [ 'manage_options' => true ];
 		$GLOBALS['stonewright_test_rest_routes']   = [];
@@ -25,6 +28,7 @@ final class McpRuntimeNoticeTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		StonewrightMenu::reset();
 		unset( $GLOBALS['stonewright_test_extra_plugins'] );
 		$GLOBALS['stonewright_test_user_caps']   = [];
 		$GLOBALS['stonewright_test_rest_routes'] = [];
@@ -87,13 +91,15 @@ final class McpRuntimeNoticeTest extends TestCase {
 		self::assertSame( '', self::html( 'dashboard' ) );
 	}
 
-	public function test_a_blocked_adapter_shows_on_stonewright_screens_the_plugins_screen_and_the_dashboard_only(): void {
+	public function test_a_blocked_adapter_shows_on_stonewright_screens_only(): void {
 		self::runtime( false, [ 'adapter_abi_incompatible' ] );
 
 		self::assertSame( '', self::html( 'edit-post' ) );
+		self::assertSame( '', self::html( 'edit-page' ) );
 		self::assertSame( '', self::html( 'options-general' ) );
-		self::assertNotSame( '', self::html( 'plugins' ) );
-		self::assertNotSame( '', self::html( 'dashboard' ) );
+		self::assertSame( '', self::html( 'plugins' ) );
+		self::assertSame( '', self::html( 'dashboard' ) );
+		self::assertSame( '', self::html( 'admin_page_stonewright-sandbox-library' ) );
 		self::assertNotSame( '', self::html( 'toplevel_page_stonewright' ) );
 		self::assertNotSame( '', self::html( 'stonewright_page_stonewright-troubleshoot' ) );
 	}
@@ -103,9 +109,15 @@ final class McpRuntimeNoticeTest extends TestCase {
 
 		// do_action() passes an empty string to a callback when the action has no arguments.
 		self::assertSame( '', self::html( '' ) );
+		StonewrightMenu::on_screen( null );
 		ob_start();
 		McpRuntimeNotice::on_admin_notices();
 		self::assertSame( '', (string) ob_get_clean() );
+
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
+		ob_start();
+		McpRuntimeNotice::on_admin_notices();
+		self::assertStringContainsString( 'notice-error', (string) ob_get_clean(), 'The hook reads the current screen.' );
 	}
 
 	public function test_the_notice_is_for_administrators(): void {
@@ -113,6 +125,7 @@ final class McpRuntimeNoticeTest extends TestCase {
 		$GLOBALS['stonewright_test_user_caps'] = [ 'manage_options' => false, 'edit_posts' => true ];
 
 		self::assertSame( '', self::html() );
+		self::assertSame( '', self::html( 'toplevel_page_stonewright' ) );
 		self::assertSame( '', self::html( 'plugins' ) );
 		self::assertSame( '', self::html( 'dashboard' ) );
 	}
@@ -120,7 +133,7 @@ final class McpRuntimeNoticeTest extends TestCase {
 	public function test_the_notice_offers_a_nonce_protected_dismiss_link_that_names_seven_days(): void {
 		self::runtime( false, [ 'adapter_abi_incompatible' ] );
 
-		$html = self::html( 'dashboard' );
+		$html = self::html( 'toplevel_page_stonewright' );
 
 		self::assertStringContainsString( 'admin-post.php?action=stonewright_dismiss_mcp_runtime_notice', $html );
 		self::assertStringContainsString( '_wpnonce=', $html );
@@ -133,10 +146,10 @@ final class McpRuntimeNoticeTest extends TestCase {
 
 		McpRuntimeNotice::dismiss( 7, $now );
 
-		foreach ( [ 'dashboard', 'plugins', 'stonewright_page_stonewright-status' ] as $screen ) {
+		foreach ( [ 'toplevel_page_stonewright', 'stonewright_page_stonewright-status' ] as $screen ) {
 			self::assertSame( '', self::html( $screen, $now + 6 * 86400 ), $screen );
 		}
-		self::assertNotSame( '', self::html( 'dashboard', $now + 7 * 86400 + 1 ), 'It comes back after seven days.' );
+		self::assertNotSame( '', self::html( 'toplevel_page_stonewright', $now + 7 * 86400 + 1 ), 'It comes back after seven days.' );
 	}
 
 	public function test_a_dismissal_belongs_to_one_user(): void {
@@ -146,23 +159,23 @@ final class McpRuntimeNoticeTest extends TestCase {
 
 		$GLOBALS['stonewright_test_current_user_id'] = 8;
 
-		self::assertNotSame( '', self::html( 'dashboard', $now + 60 ) );
+		self::assertNotSame( '', self::html( 'toplevel_page_stonewright', $now + 60 ) );
 	}
 
 	public function test_the_notice_comes_back_when_the_owner_or_the_version_changes(): void {
 		$now = 1_800_000_000;
 		self::runtime( false, [ 'adapter_abi_incompatible' ] );
 		McpRuntimeNotice::dismiss( 7, $now );
-		self::assertSame( '', self::html( 'dashboard', $now + 60 ) );
+		self::assertSame( '', self::html( 'toplevel_page_stonewright', $now + 60 ) );
 
 		self::runtime( false, [ 'adapter_abi_incompatible' ], false, '0.3.0' );
-		self::assertNotSame( '', self::html( 'dashboard', $now + 60 ), 'A different version is a different cause.' );
+		self::assertNotSame( '', self::html( 'toplevel_page_stonewright', $now + 60 ), 'A different version is a different cause.' );
 
 		self::runtime( false, [ 'adapter_abi_incompatible' ], false, '0.4.0', 'plugin:another-seo' );
-		self::assertNotSame( '', self::html( 'dashboard', $now + 60 ), 'A different owner is a different cause.' );
+		self::assertNotSame( '', self::html( 'toplevel_page_stonewright', $now + 60 ), 'A different owner is a different cause.' );
 
 		self::runtime( false, [ 'adapter_abi_incompatible' ] );
-		self::assertSame( '', self::html( 'dashboard', $now + 60 ), 'The dismissed cause is still dismissed.' );
+		self::assertSame( '', self::html( 'toplevel_page_stonewright', $now + 60 ), 'The dismissed cause is still dismissed.' );
 	}
 
 	public function test_a_user_who_cannot_manage_options_is_refused_with_403_when_dismissing(): void {
@@ -183,6 +196,28 @@ final class McpRuntimeNoticeTest extends TestCase {
 
 		$hooks = array_column( $GLOBALS['stonewright_test_actions']['admin_post_stonewright_dismiss_mcp_runtime_notice'] ?? [], 'callback' );
 		self::assertSame( [ [ McpRuntimeNotice::class, 'handle_dismiss' ] ], $hooks );
+	}
+
+	public function test_the_notice_is_active_for_a_user_who_has_not_dismissed_the_blocked_route(): void {
+		$now = 1_800_000_000;
+		self::runtime( true, [] );
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now ), 'Stonewright\'s own adapter serves the route.' );
+
+		self::runtime( true, [], true );
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now ), 'Another plugin\'s working adapter does.' );
+
+		self::runtime( false, [ 'adapter_abi_incompatible' ] );
+		self::assertTrue( McpRuntimeNotice::is_active_for_current_user( $now ) );
+
+		McpRuntimeNotice::dismiss( 7, $now );
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now + 60 ), 'User 7 dismissed it.' );
+		self::assertTrue( McpRuntimeNotice::is_active_for_current_user( $now + 7 * 86400 + 1 ), 'It is back after seven days.' );
+
+		$GLOBALS['stonewright_test_current_user_id'] = 8;
+		self::assertTrue( McpRuntimeNotice::is_active_for_current_user( $now + 60 ), 'User 8 did not.' );
+
+		$GLOBALS['stonewright_test_user_caps'] = [ 'edit_posts' => true ];
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now + 60 ), 'Only an administrator sees it.' );
 	}
 
 	public function test_the_notice_does_not_repeat_the_troubleshoot_link_on_the_troubleshoot_page(): void {

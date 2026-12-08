@@ -5,6 +5,7 @@ namespace Stonewright\WpMcp\Tests\Unit\RescueRuntime;
 
 use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Core\RescueInstaller;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\StonewrightMenu;
 use Stonewright\WpMcp\Tests\Unit\RescueRuntime\Support\MuRuntime;
 
 /**
@@ -20,6 +21,8 @@ final class RescueInstallerTest extends TestCase {
 	private string $scratch = '';
 
 	protected function setUp(): void {
+		StonewrightMenu::register();
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
 		MuRuntime::load();
 		$this->saved_options = $GLOBALS['stonewright_test_options'] ?? [];
 		$this->scratch       = sys_get_temp_dir() . '/sw-installer-' . bin2hex( random_bytes( 5 ) );
@@ -31,6 +34,7 @@ final class RescueInstallerTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		StonewrightMenu::reset();
 		RescueInstaller::override_source( null );
 		self::clean_mu_dir();
 		MuRuntime::remove_tree( $this->scratch );

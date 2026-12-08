@@ -16,7 +16,7 @@ use Stonewright\WpMcp\Core\Uninstaller;
  * A ZIP uploaded under another folder name installs a second copy beside the first. Only one copy runs (the second
  * one stops at its first line), but both are listed and both can be active.
  *
- * The notice on the Plugins screen and the Dashboard names the folders, their versions and the copy that runs.
+ * The notice, on Stonewright's screens, names the folders, their versions and the copy that runs.
  *
  * Deleting the other copy while this one runs makes WordPress include the uninstall.php of that copy. It would load
  * classes this copy already loaded, which is a fatal error that stops the delete, and in an older copy it would
@@ -45,8 +45,13 @@ final class DuplicateCopies {
 		return in_array( $plugin, Uninstaller::installed_copies(), true );
 	}
 
+	/** Whether the plugins folder holds more than one Stonewright copy. The notice and the menu count both ask it. */
+	public static function has_duplicates(): bool {
+		return count( Uninstaller::installed_copies() ) >= 2;
+	}
+
 	public static function notice(): void {
-		if ( ! current_user_can( 'activate_plugins' ) || ! self::on_notice_screen() ) {
+		if ( ! current_user_can( 'activate_plugins' ) || ! AdminScreens::is_stonewright_screen() ) {
 			return;
 		}
 		$copies = Uninstaller::installed_copies();
@@ -70,7 +75,7 @@ final class DuplicateCopies {
 			$items .= '<li>' . esc_html( $text ) . '</li>';
 		}
 
-		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Stonewright is installed twice.', 'stonewright' ) . '</strong> '
+		echo '<div class="notice notice-warning stonewright-notice"><p><strong>' . esc_html__( 'Stonewright is installed twice.', 'stonewright' ) . '</strong> '
 			. esc_html__( 'Only one copy runs at a time. Delete the copy you do not use on the Plugins screen; the settings, the history and the connections are shared and stay with the other copy.', 'stonewright' )
 			. '</p><ul style="list-style:disc;margin-left:2em;">' . $items . '</ul></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every item is escaped above.
 	}
@@ -85,14 +90,5 @@ final class DuplicateCopies {
 			wp_delete_file( $file );
 		}
 	}
-
-	private static function on_notice_screen(): bool {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( null === $screen ) {
-			return false;
-		}
-
-		return in_array( (string) $screen->id, [ 'plugins', 'plugins-network', 'dashboard', 'dashboard-network' ], true )
-			|| str_contains( (string) $screen->id, 'stonewright' );
-	}
 }
+
