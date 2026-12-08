@@ -46,6 +46,10 @@ development builds were never stable releases.
 
 ### Security
 
+- Stonewright abilities now require the Stonewright MCP capability (`edit_posts`
+  by default, set with the `stonewright_mcp_required_capability` filter) on every
+  way they can be run by name, not only on Stonewright's own MCP servers. wp-admin,
+  WP-CLI, cron and the plugin's own `/stonewright/v1` routes are unaffected.
 - Companion: update the shipped dependencies that `npm audit` flagged
   (cross-spawn 7.1.2, hono 4.13.24, @hono/node-server 2.1.11; the advisory ids
   are in the companion changelog). The tool contracts and token budgets are
