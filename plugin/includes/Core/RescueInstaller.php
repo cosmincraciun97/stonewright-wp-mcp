@@ -635,7 +635,6 @@ final class RescueInstaller {
 		}
 	}
 
-
 	/** A modified helper was replaced: one audit row, no detail about the other file. */
 	private static function audit_repair(): void {
 		try {
