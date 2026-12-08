@@ -22,6 +22,10 @@ development builds were never stable releases.
 - An MCP adapter that Stonewright cannot use is written to the log once per cause, not on every request.
 - While another plugin's MCP adapter is in use, Stonewright no longer reads the list of installed plugins on
   every REST request and every admin page.
+- The warning about a disabled sandbox file is shown to administrators only,
+  and its text can be translated.
+- The warnings about a second installed copy and about the rescue helper are no
+  longer folded into "Other WordPress notices" on Stonewright pages.
 - A `wp plugin` or `wp theme` command run with WP-CLI 3.0 within a minute of
   Stonewright's first activation now does its work. WP-CLI 3.0 runs these
   commands as admin requests, and Stonewright's one-time redirect to the
@@ -32,6 +36,13 @@ development builds were never stable releases.
 
 - Troubleshoot shows the plugin and the version of the MCP adapter in use, says when that version is outside
   the range Stonewright is tested with, and lists tools a server had to leave out.
+- Stonewright's warnings in wp-admin are shown on Stonewright's own pages
+  only, no longer on the Plugins screen, the Dashboard or other screens. The
+  Stonewright menu entry shows a count while a warning is waiting for you, so a
+  problem is still noticed from any screen. The warnings shown while Stonewright
+  cannot run (the PHP or WordPress requirements are not met, or a second copy
+  is active) appear on the Plugins screen, where the plugin is listed. The
+  rescue safe mode banner stays on every admin screen.
 
 ### Security
 

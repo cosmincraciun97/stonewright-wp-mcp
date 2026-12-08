@@ -13,6 +13,10 @@
 - An MCP adapter that Stonewright cannot use is written to the log once per cause, not on every request.
 - While another plugin's MCP adapter is in use, Stonewright no longer reads the list of installed plugins on
   every REST request and every admin page.
+- `CrashRecovery::admin_notice()` needs `manage_options` and its text is
+  translatable.
+- The second-copy and rescue-helper notices carry the `stonewright-notice`
+  class, so the page shell keeps them in place on Stonewright pages.
 - A `wp plugin` or `wp theme` command run with WP-CLI 3.0 within a minute of
   Stonewright's first activation now does its work. WP-CLI 3.0 runs these
   commands as admin requests, and Stonewright's one-time redirect to the
@@ -23,6 +27,29 @@
 
 - Troubleshoot shows the plugin and the version of the MCP adapter in use, says when that version is outside
   the range Stonewright is tested with, and lists tools a server had to leave out.
+- Every admin notice Stonewright prints (`AdminBootstrap`, `CrashRecovery`,
+  `DuplicateCopies`, `KeyRecoveryNotice`, `McpRuntimeNotice`,
+  `PluginRegistration`, `RescueInstaller`, `VendorGuard`) now checks the new
+  `Admin\AdminScreens::is_stonewright_screen()` first. It matches the screen
+  ids of the Stonewright menu, read from the registered sub-menu so a
+  translated menu title is followed, and nothing else. `McpRuntimeNotice` loses
+  its `WIDE_SCREENS` list (Plugins and Dashboard). The notices printed while
+  Stonewright cannot run (`Requirements::render_notice()` and the notice of a
+  second active copy in `stonewright.php`) check for the Plugins screen
+  (`plugins`, `plugins-network`) directly and no longer print on the
+  Dashboard. The rescue helper's safe mode banner is unchanged. The rescue
+  helper notice is no longer hooked on `network_admin_notices`.
+- `MenuOrder::apply()` appends a count to the top-level Stonewright entry: the
+  new `Admin\AdminWarnings::count()` is the number of notices the current user
+  would see on a Stonewright screen (production mode, sandbox crash, second
+  installed copy, OAuth keys, blocked MCP route, domain mismatch, rescue
+  helper). Each notice has a predicate the count shares with it
+  (`AdminBootstrap::production_mode_mismatch()`, `CrashRecovery::crashed_files()`,
+  `DuplicateCopies::has_duplicates()`, `AuthorizationLifecycle::keys_missing()`,
+  `McpRuntimeNotice::is_active_for_current_user()`,
+  `PluginRegistration::domain_mismatch_active()`,
+  `RescueInstaller::has_notice()`). Nothing is counted while the sidebar entry
+  is hidden, and the title passed to `add_menu_page()` is unchanged.
 
 ## [1.0.0-beta.19.2] - 2026-11-20
 

@@ -32,9 +32,10 @@ activation, packaging, or compatibility issue that affects the site.
 
 WordPress replaces the installed copy only when the uploaded ZIP unpacks into
 the same folder. When the installed copy sits in another folder, the upload
-installs a second copy beside it. Only one copy runs at a time, and the Plugins
-screen and the Dashboard then show a notice that names each folder, its
-version and the copy that runs. Delete the copy you do not use on the Plugins
+installs a second copy beside it. Only one copy runs at a time, and a notice on
+Stonewright's pages names each folder, its version and the copy that runs (when
+both copies are active, the copy that does not run adds a notice on the Plugins
+screen). Delete the copy you do not use on the Plugins
 screen: the settings, the history and the connections are shared and stay with
 the other copy. While another copy stays installed, deleting one removes
 nothing else: the running copy keeps its list of registered widgets and its
