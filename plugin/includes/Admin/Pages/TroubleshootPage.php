@@ -11,6 +11,7 @@ use Stonewright\WpMcp\Admin\Ui\Notice;
 use Stonewright\WpMcp\Admin\Ui\Scope;
 use Stonewright\WpMcp\Core\McpAbilitiesCompatibilityPreflight;
 use Stonewright\WpMcp\Core\McpRuntimeStatus;
+use Stonewright\WpMcp\Core\McpServerComponents;
 use Stonewright\WpMcp\Elementor\Provider\ProviderRouter;
 use Stonewright\WpMcp\Security\Permissions;
 
@@ -136,9 +137,11 @@ final class TroubleshootPage {
 
 		if ( $compatible ) {
 			$body = Notice::callout( 'ok', __( 'Runtime contract compatible', 'stonewright' ), __( 'Every loaded MCP and Abilities symbol satisfies its exact ABI.', 'stonewright' ) );
-			if ( McpRuntimeStatus::FOREIGN === $status['state'] ) {
-				$body .= Notice::callout( 'info', __( 'MCP adapter in use', 'stonewright' ), $status['summary'] );
-			}
+			// The adapter in use, whoever ships it; a warning when its version is outside the range Stonewright is tested with.
+			$version = (string) $status['adapter_version'];
+			$tested  = '' === $version || McpRuntimeStatus::OK === $status['state'] || McpAbilitiesCompatibilityPreflight::adapter_version_is_tested( $version );
+			$body   .= Notice::callout( $tested ? 'info' : 'warn', __( 'MCP adapter in use', 'stonewright' ), $status['summary'] );
+			$body .= self::left_out_html();
 		} else {
 			$body = Notice::callout( 'danger', __( 'MCP route unavailable', 'stonewright' ), '', [ 'text_html' => self::lines( [ $status['summary'], $status['remedy'] ] ) ] );
 			foreach ( $symbols as $symbol ) {
@@ -175,6 +178,37 @@ final class TroubleshootPage {
 		}
 
 		return Card::render( __( 'MCP runtime compatibility', 'stonewright' ), $body );
+	}
+
+	/** One warning per record of tools, resources or prompts that a server had to leave out because they are not registered. */
+	private static function left_out_html(): string {
+		$html = '';
+		foreach ( McpServerComponents::records() as $record ) {
+			$names   = array_values( array_filter( array_map( static fn ( $name ): string => is_scalar( $name ) ? sanitize_text_field( (string) $name ) : '', (array) ( $record['names'] ?? [] ) ), static fn ( string $name ): bool => '' !== $name ) );
+			$adapter = trim( sanitize_text_field( is_scalar( $record['adapter_owner'] ?? null ) ? (string) $record['adapter_owner'] : '' ) . ' ' . sanitize_text_field( is_scalar( $record['adapter_version'] ?? null ) ? (string) $record['adapter_version'] : '' ) );
+			$lines   = [
+				sprintf(
+					/* translators: 1: MCP server id, 2: tools, resources or prompts, 3: how many were left out */
+					__( 'Server %1$s: %3$d of its %2$s were not registered abilities and were left out, so the log stays quiet.', 'stonewright' ),
+					sanitize_text_field( is_scalar( $record['server'] ?? null ) ? (string) $record['server'] : '' ),
+					sanitize_text_field( is_scalar( $record['kind'] ?? null ) ? (string) $record['kind'] : '' ),
+					(int) ( $record['count'] ?? count( $names ) )
+				),
+				sprintf(
+					/* translators: %s: ability names */
+					__( 'Names: %s', 'stonewright' ),
+					implode( ', ', $names )
+				),
+			];
+			if ( '' !== $adapter ) {
+				/* translators: %s: the plugin that owns the MCP adapter and its version */
+				$lines[] = sprintf( __( 'MCP adapter in use: %s', 'stonewright' ), $adapter );
+			}
+			$lines[] = __( 'They were listed for this server, but no ability is registered under these names. If they come from another plugin, update or deactivate that plugin if its tools are missing from the server.', 'stonewright' );
+			$html   .= Notice::callout( 'warn', __( 'Left out of an MCP server', 'stonewright' ), '', [ 'text_html' => self::lines( $lines ) ] );
+		}
+
+		return $html;
 	}
 
 	/** @param array<string,mixed> $report */

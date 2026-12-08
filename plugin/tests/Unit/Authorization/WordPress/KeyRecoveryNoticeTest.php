@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Authorization\WordPress\CredentialKeys;
 use Stonewright\WpMcp\Authorization\WordPress\Database;
 use Stonewright\WpMcp\Authorization\WordPress\KeyRecoveryNotice;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\StonewrightMenu;
 use Stonewright\WpMcp\Tests\Unit\Authorization\WordPress\Fixtures\FakeTables;
 use Stonewright\WpMcp\Tests\Unit\Authorization\WordPress\Fixtures\FakeWpdb;
 use Stonewright\WpMcp\Tests\Unit\Authorization\WordPress\Fixtures\StorageRig;
@@ -21,6 +22,8 @@ final class KeyRecoveryNoticeTest extends TestCase {
 	private string|false $previous_log = false;
 
 	protected function setUp(): void {
+		StonewrightMenu::register();
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
 		StorageRig::reset_globals();
 		$_POST = [];
 		$GLOBALS['stonewright_test_user_caps'] = [ 'manage_options' => true ];
@@ -30,6 +33,7 @@ final class KeyRecoveryNoticeTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		StonewrightMenu::reset();
 		$_POST = [];
 		ini_set( 'error_log', (string) $this->previous_log );
 		@unlink( $this->log_file );

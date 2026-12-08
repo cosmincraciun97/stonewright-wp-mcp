@@ -147,4 +147,94 @@ final class McpRuntimeStatusTest extends TestCase {
 
 		self::assertSame( 'blocked', McpRuntimeStatus::current()['state'] );
 	}
-}
+
+	/** @return array<string,array{0:array<string,mixed>}> */
+	public static function reports(): array {
+		return [
+			'own adapter'                 => [ self::report( true, 'plugin:stonewright', '0.6.1' ) ],
+			'another plugin, working'     => [ self::report( true, 'plugin:foreign-seo', '0.7.1', [], [], true ) ],
+			'an adapter that is blocked'  => [ self::report( false, 'plugin:foreign-seo', '0.4.0', [ 'adapter_abi_incompatible' ], [ 'unsupported_package_version' ] ) ],
+			'several owners'              => [ self::report( false, '', '', [ 'adapter_multiple_owners' ] ) ],
+			'an Abilities API block'      => [ self::report( false, 'plugin:foreign-seo', '0.7.1', [ 'abilities_registry_abi_incompatible', 'ability_multiple_owners' ] ) ],
+		];
+	}
+
+	/**
+	 * @dataProvider reports
+	 * @param array<string,mixed> $report
+	 */
+	public function test_state_equals_the_state_of_the_full_status_and_reads_no_plugin_header( array $report ): void {
+		$GLOBALS['stonewright_test_get_plugins_calls'] = 0;
+
+		$state = McpRuntimeStatus::state( $report );
+
+		self::assertSame( 0, $GLOBALS['stonewright_test_get_plugins_calls'] );
+		self::assertSame( McpRuntimeStatus::from_report( $report )['state'], $state );
+	}
+
+	/** The token of McpRuntimeNotice::cause_key() in the release, written out; dismissals users stored depend on it. */
+	private static function release_token( string $owner, string $version, array $reasons ): string {
+		sort( $reasons );
+
+		return substr( hash( 'sha256', implode( '|', [ $owner, $version, implode( ',', $reasons ) ] ) ), 0, 16 );
+	}
+
+	/**
+	 * @dataProvider reports
+	 * @param array<string,mixed> $report
+	 */
+	public function test_report_cause_is_the_token_the_notice_used_for_its_dismissals_and_reads_no_plugin_header( array $report ): void {
+		$GLOBALS['stonewright_test_get_plugins_calls'] = 0;
+
+		$cause = McpRuntimeStatus::report_cause( $report );
+
+		self::assertSame( 0, $GLOBALS['stonewright_test_get_plugins_calls'] );
+		$status = McpRuntimeStatus::from_report( $report );
+		self::assertSame( self::release_token( $status['adapter_owner'], $status['adapter_version'], $status['blocking_reasons'] ), $cause );
+	}
+
+	public function test_the_cause_of_an_abilities_api_block_has_no_owner_and_no_version(): void {
+		$report = self::report( false, 'plugin:foreign-seo', '0.7.1', [ 'abilities_registry_abi_incompatible' ] );
+
+		self::assertSame( self::release_token( '', '', [ 'abilities_registry_abi_incompatible' ] ), McpRuntimeStatus::report_cause( $report ) );
+		self::assertNotSame( self::release_token( 'plugin:foreign-seo', '0.7.1', [ 'abilities_registry_abi_incompatible' ] ), McpRuntimeStatus::report_cause( $report ) );
+	}
+
+	public function test_another_owner_version_or_reason_is_another_cause(): void {
+		$base = McpRuntimeStatus::report_cause( self::report( false, 'plugin:foreign-seo', '0.4.0', [ 'adapter_abi_incompatible' ] ) );
+
+		self::assertNotSame( $base, McpRuntimeStatus::report_cause( self::report( false, 'plugin:other', '0.4.0', [ 'adapter_abi_incompatible' ] ) ) );
+		self::assertNotSame( $base, McpRuntimeStatus::report_cause( self::report( false, 'plugin:foreign-seo', '0.3.0', [ 'adapter_abi_incompatible' ] ) ) );
+		self::assertNotSame( $base, McpRuntimeStatus::report_cause( self::report( false, 'plugin:foreign-seo', '0.4.0', [ 'adapter_unavailable' ] ) ) );
+	}
+
+	public function test_state_without_a_report_reads_the_preflight_of_the_request(): void {
+		self::assertSame( 'ok', McpRuntimeStatus::state() );
+		( new \ReflectionProperty( McpAbilitiesCompatibilityPreflight::class, 'current' ) )->setValue( null, self::report( false, 'plugin:foreign-seo', '0.4.0', [ 'adapter_abi_incompatible' ] ) );
+
+		self::assertSame( 'blocked', McpRuntimeStatus::state() );
+	}
+
+	public function test_stonewrights_own_adapter_is_named_with_its_version(): void {
+		$status = McpRuntimeStatus::from_report( self::report( true, 'plugin:stonewright', '0.6.1' ) );
+
+		self::assertSame( 'The MCP adapter bundled with Stonewright (version 0.6.1) serves the MCP route.', $status['summary'] );
+	}
+
+	public function test_another_plugins_adapter_outside_the_tested_range_says_so_and_names_the_range(): void {
+		$below = McpRuntimeStatus::from_report( self::report( true, 'plugin:foreign-seo', '0.5.0', [], [], true ) );
+		$above = McpRuntimeStatus::from_report( self::report( true, 'plugin:foreign-seo', '0.8.1', [], [], true ) );
+
+		foreach ( [ $below, $above ] as $status ) {
+			self::assertSame( 'foreign_adapter', $status['state'], 'it is used, not blocked' );
+			self::assertStringContainsString( 'outside the range Stonewright is tested with', $status['summary'] );
+			self::assertStringContainsString( '0.6.1', $status['summary'] );
+			self::assertStringContainsString( '0.8.0', $status['summary'] );
+		}
+	}
+
+	public function test_another_plugins_adapter_inside_the_tested_range_gets_no_range_sentence(): void {
+		$status = McpRuntimeStatus::from_report( self::report( true, 'plugin:foreign-seo', '0.7.2', [], [], true ) );
+
+		self::assertStringNotContainsString( 'outside the range', $status['summary'] );
+	}}

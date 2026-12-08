@@ -520,7 +520,12 @@ Stonewright plus active-plugin Composer and Jetpack manifests. Inactive
 manifests are ignored. Installed copies that Jetpack did not select are
 reported as shadowed, not automatically incompatible. The tested runtime is
 `wordpress/mcp-adapter` ^0.6.1 with Jetpack Autoloader ^5.0 and
-`wordpress/php-mcp-schema`. WordPress 6.9 core Abilities and Stonewright's
+`wordpress/php-mcp-schema`; the adapter versions tested are 0.6.1 up to, but
+not including, 0.8.0, whose pre-releases are already outside it
+(`McpAbilitiesCompatibilityPreflight::TESTED_ADAPTER_VERSIONS`
+and `TESTED_ADAPTER_BELOW`, tied to `scripts/mcp-adapter-matrix/tags.json` by a
+unit test). A working adapter outside that range is used and reported as
+`untested_mcp_adapter_version`. WordPress 6.9 core Abilities and Stonewright's
 guarded fallback are one compatible runtime, while two active/autoloadable
 incompatible implementations still conflict. Exact class/namespace,
 visibility/static modifiers, required and maximum arity, parameter/return
@@ -534,7 +539,7 @@ server API Stonewright calls: version 0.5.0 or newer, the `instance()` and 13-ar
 server from (the `McpServer` constructor included). Such a copy is used without a Jetpack manifest
 and is reported as `foreign_adapter`, and a mixed family (the adapter class from one copy, the rest
 from another) is reported as a warning. A copy that fails the check leaves the route unregistered:
-the owner and version are shown in an admin notice, on Troubleshoot, in `site-capabilities` and
+the owner and version are shown in an admin notice on Stonewright's screens (counted on the menu entry), on Troubleshoot, in `site-capabilities` and
 `task-start`, and both MCP routes answer HTTP 503 with the same explanation.
 The preflight judges the PHP server API, not the wire protocol. Jetpack Autoloader
 selects the newest adapter among the active plugins that ship one, so a newer copy
@@ -560,6 +565,43 @@ Stonewright. Troubleshoot renders every blocked symbol with its exact owners,
 versions, reason, ABI issues, and safe remediation instead of flattening
 owners or exposing filesystem paths. Do not disable unrelated business plugins
 as the standard fix.
+
+The adapter's default server (`mcp-adapter-default-server`) lists three tools by
+name, and the adapter writes an error to the log for every name that is not a
+registered ability, on every request that builds the server. Three rules keep
+that out of the log:
+
+- `McpDefaultServerGuard` answers the adapter's creation filter. It is false when
+  the Abilities API has no `wp_has_ability()` (WordPress 6.7 and 6.8 load the older
+  package, which has none), and otherwise true only while `wp_abilities_api_init` is
+  running or has not fired, or when one of the three tools is registered. WordPress
+  counts an action before it runs its callbacks, so `did_action()` is already 1
+  inside them; the guard asks `doing_action()` first. Adapter 0.6 reads the filter
+  once, adapter 0.7 reads it in three places, and the guard answers the same each
+  time.
+- `McpServerComponents` filters `mcp_adapter_default_server_config` after every other
+  callback (`PHP_INT_MAX`) and drops the tools, resources and prompts that are not
+  registered. A list that loses every entry stays in the configuration as an empty
+  list, because the adapter merges the filtered array with its defaults and would
+  fill a missing key with the three names. An absent `tools` key is filled with the
+  three names first for the same reason. What was left out is kept in the autoloaded
+  option `stonewright_mcp_dropped_components` (at most 5 fingerprints and 10 names
+  each, 7 days, written when `mcp_adapter_init` ends and at most once per new
+  fingerprint and once a day per stored one) for the Troubleshoot callout. Nothing
+  is logged.
+- `ServerRegistration` builds Stonewright's own servers from the abilities that are
+  registered. When a request builds a REST server inside `wp_abilities_api_init` or
+  `abilities_api_init`, before Stonewright's abilities were registered, it registers
+  them first with `AbilityRegistry::register_all()`.
+
+An adapter that cannot be used is written to the log once per cause: the option
+`stonewright_mcp_conflict_logged` holds the last cause, which is the same token the
+admin notice uses for its dismissal. `McpRuntimeStatus::state()` gives the state
+without building its text, and `report_cause()` the token without reading the
+headers of every installed plugin.
+`scripts/mcp-adapter-matrix.php` boots the plugin on a real WordPress beside each
+tested adapter release and checks all of this per request type; see
+[CONTRIBUTING.md](../CONTRIBUTING.md#mcp-adapter-matrix).
 
 All typed Elementor V3 document-tree writers converge on
 `ElementorData::write()`. The write path acquires a per-post lease, validates

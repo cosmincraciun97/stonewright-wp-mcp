@@ -139,12 +139,19 @@ or disables the other plugin.
 - *A working copy from another plugin.* Nothing is wrong. **MCP runtime** passes and its summary
   says which plugin owns the adapter and the version, for example "The MCP adapter in use is the
   copy bundled with Rank Math SEO (version 0.5.0)". **MCP runtime compatibility** on Troubleshoot
-  shows the same as information. When only the adapter class itself came from the other plugin and
+  shows the same as information, with the version of the adapter in use also when it is the one
+  bundled with Stonewright. When only the adapter class itself came from the other plugin and
   the rest of the adapter came from Stonewright's copy, the check still passes while both copies
   agree on the server API, which is checked.
+- *A version outside the tested range.* Stonewright is tested with MCP Adapter 0.6.1 up to, but not
+  including, 0.8.0; a pre-release of 0.8.0 is already outside it. A working copy outside that
+  range is still used, and the summary and the Troubleshoot card then say that the version is
+  outside the range Stonewright is tested with. It is a warning that the route may behave
+  differently, not an error: if an MCP client misbehaves while it shows, update Stonewright, or the
+  plugin that bundles the adapter, to a release inside the range.
 - *A copy Stonewright cannot use* (older than 0.5.0, a different server API, or parts missing).
   The route `/wp-json/mcp/stonewright` cannot be served, so no MCP client can connect, although
-  abilities still run inside WordPress. An error notice on every Stonewright screen, the Plugins screen and the Dashboard
+  abilities still run inside WordPress. An error notice on Stonewright's screens
   (administrators only; **Dismiss for 7 days** hides it for that user, and it returns when the owner
   or version of the loaded copy changes), an **MCP
   route unavailable** notice in the **MCP runtime compatibility** card on Troubleshoot, a failed **MCP runtime** check in the connection checks,
@@ -164,6 +171,33 @@ or disables the other plugin.
 Do not disable plugins you need only to silence the notice: a copy that works is accepted, and
 the notice appears only while no usable copy is loaded. A copy that works shows no notice at all;
 the information about it is on Troubleshoot.
+
+**Written to the log once.** A copy Stonewright cannot use is written to the PHP error log once
+per cause (the owner, the version and the reasons), not on every request. It is written again when
+the cause changes, and after a plugin is activated, deactivated or updated or the theme is switched.
+
+### The default MCP server and tools left out
+
+The MCP Adapter creates a default server of its own (`mcp-adapter-default-server`) with three tools
+(discover, get info, execute). Stonewright leaves that server out when it could not hold its tools:
+when the WordPress Abilities API is not available (WordPress 6.7 and 6.8 ship only the older
+package, without `wp_has_ability()`), or when the abilities the server lists are not registered. In
+both cases nothing is written to the error log on every request, and the other plugin's own server
+and the `stonewright` servers are not affected.
+
+A server never lists an ability that is not registered. When another plugin adds a tool to the
+default server's configuration and then does not register it, or when Stonewright's own list holds
+a name that is not registered yet, the name is left out. **MCP runtime compatibility** on
+Troubleshoot then shows a **Left out of an MCP server** callout per case: the server, what was left
+out (tools, resources or prompts), up to ten names with the full count, and the adapter version
+that was in use. What to do:
+
+1. Read the names. If they belong to another plugin, update or deactivate that plugin, or ask its
+   author to register the ability the tool names before the adapter creates the server.
+2. If a name starts with `stonewright/`, report it with the diagnostics report: it means an
+   ability was not registered when the server was built.
+3. The callout clears itself when it has not been seen for 7 days, and after a plugin is
+   activated, deactivated or updated or the theme is switched.
 
 ## Compact tool surface
 

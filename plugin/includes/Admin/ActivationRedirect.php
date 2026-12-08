@@ -15,8 +15,12 @@ namespace Stonewright\WpMcp\Admin;
  *
  * A site that has already decided whether Stonewright is on (the `stonewright_enabled` option exists) is not
  * sent anywhere, and neither is a bulk activation, an AJAX request, the network admin or someone who cannot
- * manage options. The flag is consumed on the first admin request in every case, so it can never redirect a
- * later visit.
+ * manage options. The flag is consumed on the first admin request of a browser in every case, so it can never
+ * redirect a later visit.
+ *
+ * A WP-CLI command is never redirected and leaves the flag for the browser. WP-CLI 3.0 runs `wp plugin` and
+ * `wp theme` commands as admin requests, and a redirect there would end the command before it did its work, with
+ * exit status 0.
  */
 final class ActivationRedirect {
 
@@ -45,6 +49,9 @@ final class ActivationRedirect {
 
 	/** Take the flag and redirect when the request allows it. Returns whether a redirect was sent. */
 	public static function maybe_redirect(): bool {
+		if ( defined( 'WP_CLI' ) && constant( 'WP_CLI' ) ) {
+			return false;
+		}
 		if ( ! get_transient( self::TRANSIENT ) ) {
 			return false;
 		}

@@ -165,6 +165,33 @@ jobs:
       - name: Activate the plugin ZIP without an OpenSSL config
         run: php scripts/smoke-plugin-zip-activation.php --zip=stonewright-ci.zip --wp=7.1.2
 
+  mcp-adapter-matrix:
+    # Boots the built ZIP on WordPress + SQLite beside another plugin's copy of the WordPress
+    # MCP Adapter (upstream releases pinned by commit in scripts/mcp-adapter-matrix/tags.json)
+    # and checks the MCP servers and the PHP error log per request type.
+    needs: plugin-package
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.1", "8.3"]
+        wp: ["7.1.2", "6.8.3"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: openssl, zip, pdo_sqlite, sqlite3, curl, mbstring
+          tools: none
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin-zip
+      - name: Run the MCP adapter matrix
+        run: php scripts/mcp-adapter-matrix.php --zip=stonewright-ci.zip --wp=${{ matrix.wp }}
+
   companion:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -348,6 +375,25 @@ jobs:
           php plugin/bin/verify-jetpack-manifests.php dist/e2e-unpacked/stonewright
       - name: Start wp-env
         run: npx wp-env start --config .wp-env.package.json
+      - name: Check that every plugin of the wp-env config is active
+        # A `wp plugin activate` of wp-env's setup can end without activating its plugin and without an error (see
+        # e2e/fixtures/wp-cli.yml). A spec that needs the plugin would then fail far from the cause, or pass without
+        # testing what it should.
+        run: |
+          set -euo pipefail
+          expected="$(node -p 'require("./.wp-env.package.json").plugins.map((source) => require("node:path").basename(source).replace(/\.zip$/, "").replace(/(\.\d+)+$/, "")).join(" ")')"
+          test -n "$expected"
+          active="$(npx wp-env --config .wp-env.package.json run cli -- wp plugin list --status=active --field=name --context=cli)"
+          missing=""
+          for plugin in $expected; do
+            grep -qxF -- "$plugin" <<<"$active" || missing="$missing $plugin"
+          done
+          if [ -n "$missing" ]; then
+            printf 'Active plugins:\n%s\n' "$active"
+            echo "::error::Plugins of .wp-env.package.json that are not active:$missing"
+            exit 1
+          fi
+          echo "Active: $expected"
       - name: Run admin-ui Playwright suite for this viewport group
         env:
           WP_BASE_URL: http://localhost:8888

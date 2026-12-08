@@ -103,6 +103,11 @@ final class AuthorizationLifecycle {
 		self::storage()->key_notice()->render();
 	}
 
+	/** Whether the OAuth keys are missing or unusable, which is what the key notice is about. */
+	public static function keys_missing(): bool {
+		return self::storage()->key_notice()->keys_missing();
+	}
+
 	public static function retry_keys(): void {
 		self::storage()->key_notice()->handle();
 	}

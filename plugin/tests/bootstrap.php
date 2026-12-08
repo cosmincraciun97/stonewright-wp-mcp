@@ -72,6 +72,10 @@ if ( ! defined( 'STONEWRIGHT_VERSION' ) ) {
 	define( 'STONEWRIGHT_VERSION', '0.0.0-test' );
 }
 
+if ( ! defined( 'STONEWRIGHT_MIN_PHP' ) ) {
+	define( 'STONEWRIGHT_MIN_PHP', '8.1' );
+}
+
 if ( ! defined( 'STONEWRIGHT_MIN_WP' ) ) {
 	define( 'STONEWRIGHT_MIN_WP', '6.7' );
 }
@@ -246,6 +250,12 @@ $GLOBALS['stonewright_test_user_logged_in'] ??= false;
 if ( ! function_exists( 'is_user_logged_in' ) ) {
 	function is_user_logged_in(): bool {
 		return (bool) ( $GLOBALS['stonewright_test_user_logged_in'] ?? false );
+	}
+}
+
+if ( ! function_exists( 'rest_authorization_required_code' ) ) {
+	function rest_authorization_required_code(): int {
+		return is_user_logged_in() ? 403 : 401;
 	}
 }
 
@@ -1215,6 +1225,8 @@ if ( ! function_exists( 'wp_is_block_theme' ) ) {
 
 if ( ! function_exists( 'get_plugins' ) ) {
 	function get_plugins( string $plugin_folder = '' ): array {
+		$GLOBALS['stonewright_test_get_plugins_calls'] = (int) ( $GLOBALS['stonewright_test_get_plugins_calls'] ?? 0 ) + 1;
+
 		return array_merge(
 			[
 				'stonewright/stonewright.php' => [
@@ -3099,6 +3111,35 @@ if ( ! function_exists( 'add_submenu_page' ) ) {
 			'callback'   => $callback,
 		];
 		return 'stonewright_page_' . $menu_slug;
+	}
+}
+
+// The admin screen the request is on: a test sets $GLOBALS['stonewright_test_screen_id']; none means "no screen yet".
+if ( ! function_exists( 'get_current_screen' ) ) {
+	function get_current_screen(): ?object {
+		$id = $GLOBALS['stonewright_test_screen_id'] ?? null;
+		return is_string( $id ) ? (object) [ 'id' => $id ] : null;
+	}
+}
+
+// As WordPress builds it for a page under a top-level menu: the prefix is $admin_page_hooks[ parent ], which WordPress
+// derives from the menu title it was given. A test sets $GLOBALS['admin_page_hooks']; the parent is never empty here.
+if ( ! function_exists( 'get_plugin_page_hookname' ) ) {
+	function get_plugin_page_hookname( string $plugin_page, string $parent_page ): string {
+		$prefix = $GLOBALS['admin_page_hooks'][ $parent_page ] ?? 'admin';
+		return $prefix . '_page_' . preg_replace( '!\.php!', '', $plugin_page );
+	}
+}
+
+// The header fields WordPress reads from a plugin file: the first 8 KB, one "Label: value" per line.
+if ( ! function_exists( 'get_file_data' ) ) {
+	function get_file_data( string $file, array $default_headers, string $context = '' ): array {
+		$head = (string) file_get_contents( $file, false, null, 0, 8192 );
+		$out  = [];
+		foreach ( $default_headers as $field => $label ) {
+			$out[ $field ] = 1 === preg_match( '/^[ \t\/*#@]*' . preg_quote( $label, '/' ) . ':(.*)$/mi', $head, $match ) ? trim( $match[1] ) : '';
+		}
+		return $out;
 	}
 }
 

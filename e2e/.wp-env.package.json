@@ -9,6 +9,9 @@
     "./fixtures/synthetic-mcp-provider",
     "./fixtures/e2e-environment"
   ],
+  "mappings": {
+    "wp-cli.yml": "./fixtures/wp-cli.yml"
+  },
   "config": {
     "WP_DEBUG": true,
     "WP_DEBUG_LOG": true,

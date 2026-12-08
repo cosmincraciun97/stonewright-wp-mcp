@@ -8,8 +8,23 @@ final class McpAbilitiesCompatibilityPreflight {
 	/** The oldest adapter release Stonewright is run on when another plugin ships it. */
 	private const FOREIGN_ADAPTER_MIN_VERSION = '0.5.0';
 
+	/**
+	 * The adapter releases the matrix in scripts/mcp-adapter-matrix runs, oldest first; a unit test keeps this list and
+	 * the matrix's tags.json equal, and checks that the adapter Stonewright bundles is one of them.
+	 */
+	public const TESTED_ADAPTER_VERSIONS = [ '0.6.1', '0.7.1', '0.7.2' ];
+
+	/**
+	 * Where the tested range ends: the next minor line. Patch releases arrive inside other plugins' updates, and the
+	 * break that mattered came with a minor release (0.6 to 0.7), so the range is not an exact list.
+	 */
+	public const TESTED_ADAPTER_BELOW = '0.8.0';
+
 	/** The autoloaded option that keeps the last compatible report: `fingerprint`, `report`, `at`. */
 	public const OPTION = 'stonewright_mcp_preflight';
+
+	/** The autoloaded option that keeps the cause of the last conflict that was logged, so it is logged once. Empty for none. */
+	public const CONFLICT_LOGGED_OPTION = 'stonewright_mcp_conflict_logged';
 
 	/** How long a compatible report is trusted when the plugin set has not changed. */
 	public const TTL = HOUR_IN_SECONDS;
@@ -82,10 +97,50 @@ final class McpAbilitiesCompatibilityPreflight {
 		delete_option( self::OPTION );
 	}
 
+	/**
+	 * Logs an adapter Stonewright cannot use, once per cause: the same cause is not logged again until a plugin or theme
+	 * change. The cause is computed from the raw report; building the status text would read every plugin header.
+	 *
+	 * @param array<string,mixed> $report A report that says the runtime is incompatible.
+	 */
+	public static function log_conflict_once( array $report ): void {
+		$cause = McpRuntimeStatus::report_cause( $report );
+		if ( get_option( self::CONFLICT_LOGGED_OPTION, '' ) === $cause ) {
+			return;
+		}
+		\Stonewright\WpMcp\Support\Logger::warning( 'mcp_adapter_ownership_conflict', [ 'preflight' => $report ] );
+		update_option( self::CONFLICT_LOGGED_OPTION, $cause, true );
+	}
+
+	/** After a plugin or theme change a conflict that is still there is logged once more. */
+	public static function forget_logged_conflict(): void {
+		if ( '' !== get_option( self::CONFLICT_LOGGED_OPTION, '' ) ) {
+			update_option( self::CONFLICT_LOGGED_OPTION, '', true );
+		}
+	}
+
+	/**
+	 * Whether a release of the adapter is in the range the matrix covers: from the first tested version up to, not
+	 * including, TESTED_ADAPTER_BELOW. Build metadata does not count, and a pre-release of TESTED_ADAPTER_BELOW
+	 * (0.8.0-beta.1, 0.8.0-RC1) already belongs to the untested line.
+	 */
+	public static function adapter_version_is_tested( string $version ): bool {
+		if ( ! self::is_semver( $version ) ) {
+			return false;
+		}
+		$precedence = (string) preg_replace( '/\+.*$/', '', $version );
+		$line       = (string) preg_replace( '/-.*$/', '', $precedence );
+
+		return version_compare( $precedence, self::TESTED_ADAPTER_VERSIONS[0], '>=' )
+			&& version_compare( $line, self::TESTED_ADAPTER_BELOW, '<' );
+	}
+
 	/** A plugin or theme change can change which MCP adapter is loaded. */
 	public static function register(): void {
 		foreach ( [ 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'switch_theme' ] as $hook ) {
 			add_action( $hook, [ self::class, 'forget' ], 10, 0 );
+			add_action( $hook, [ self::class, 'forget_logged_conflict' ], 10, 0 );
+			add_action( $hook, [ McpServerComponents::class, 'forget' ], 10, 0 );
 		}
 	}
 
@@ -669,6 +724,9 @@ final class McpAbilitiesCompatibilityPreflight {
 		$owner   = (string) ( $adapter['selected_owner'] ?? '' );
 		$version = (string) ( $adapter['selected_version'] ?? '' );
 		$codes   = [ 'foreign_mcp_adapter' ];
+		if ( '' !== $version && ! self::adapter_version_is_tested( $version ) ) {
+			$codes[] = 'untested_mcp_adapter_version';
+		}
 		foreach ( (array) ( $adapter['abi']['warnings'] ?? [] ) as $code ) {
 			if ( is_string( $code ) ) {
 				$codes[] = $code;

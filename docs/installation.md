@@ -29,7 +29,7 @@ HTTPS and does not run or require a local companion.
   `php.exe` (`extras/ssl/openssl.cnf`) and finally with a minimal config
   bundled in the plugin, so activation succeeds. If every attempt fails, the
   plugin still activates, Application Password connections keep working, and
-  an admin notice shows the OpenSSL error with a **Retry key creation**
+  an admin notice on Stonewright's pages shows the OpenSSL error with a **Retry key creation**
   button. Creating new keys signs every connected client out, so a site that
   already has OAuth clients or grants does not get new keys on a request; the
   notice says so before the button. If PHP cannot locate its configuration,

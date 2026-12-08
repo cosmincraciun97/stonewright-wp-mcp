@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.20] - 2026-12-09
+
+### Security
+
+- Update the shipped dependencies that `npm audit` flagged: cross-spawn 7.1.2
+  (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), hono 4.13.24
+  (GHSA-4m76-xfj5-7975, GHSA-h7mg-cq63-vhpq, GHSA-46wx-v44x-9hh2,
+  GHSA-4h7h-rv7c-7m2v, GHSA-3gg2-335m-rxc6) and @hono/node-server 2.1.11
+  (GHSA-rmxm-3fg6-px4f, GHSA-jpvv-r467-5p4w, GHSA-qv5m-9pm6-hqp3), pinned
+  through `overrides` like the other audited packages. The tool contracts,
+  token budgets, tests and build are unchanged.
+
 ## [1.0.0-beta.19.2] - 2026-11-20
 
 ### Changed

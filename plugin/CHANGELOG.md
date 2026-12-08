@@ -2,6 +2,75 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.20] - 2026-12-09
+
+### Fixed
+
+- The default MCP server of the WordPress MCP Adapter is no longer created
+  without its three tools. Where another plugin loads MCP Adapter 0.7 or newer,
+  and on WordPress 6.7 and 6.8, every REST request wrote three "ability does not
+  exist" lines to the PHP error log. The server is now created only when its
+  tools can be registered, a server never lists an ability that is not
+  registered, and nothing is logged per request.
+- Stonewright's MCP servers keep their tools when another plugin builds the REST
+  API while abilities are still being registered.
+- An MCP adapter that Stonewright cannot use is written to the log once per
+  cause, not on every request.
+- While another plugin's MCP adapter is in use, Stonewright no longer reads the
+  list of installed plugins on every REST request and every admin page.
+- `CrashRecovery::admin_notice()` needs `manage_options` and its text is
+  translatable.
+- The second-copy and rescue-helper notices carry the `stonewright-notice`
+  class, so the page shell keeps them in place on Stonewright pages.
+- A `wp plugin` or `wp theme` command run with WP-CLI 3.0 within a minute of
+  Stonewright's first activation now does its work. WP-CLI 3.0 runs these
+  commands as admin requests, and Stonewright's one-time redirect to the
+  Overview ended them early, with exit status 0. WP-CLI commands are no longer
+  redirected.
+
+### Changed
+
+- Troubleshoot shows the plugin and the version of the MCP adapter in use, says
+  when that version is outside the range Stonewright is tested with, and lists
+  tools a server had to leave out.
+- Every admin notice Stonewright prints (`AdminBootstrap`, `CrashRecovery`,
+  `DuplicateCopies`, `KeyRecoveryNotice`, `McpRuntimeNotice`,
+  `PluginRegistration`, `RescueInstaller`, `VendorGuard`) now checks the new
+  `Admin\AdminScreens::is_stonewright_screen()` first. It matches the screen
+  ids of the Stonewright menu, read from the registered sub-menu so a
+  translated menu title is followed, and nothing else. `McpRuntimeNotice` loses
+  its `WIDE_SCREENS` list (Plugins and Dashboard). The notices printed while
+  Stonewright cannot run (`Requirements::render_notice()` and the notice of a
+  second active copy in `stonewright.php`) check for the Plugins screen
+  (`plugins`, `plugins-network`) directly and no longer print on the
+  Dashboard. The rescue helper's safe mode banner is unchanged. The rescue
+  helper notice is no longer hooked on `network_admin_notices`.
+- `MenuOrder::apply()` appends a count to the top-level Stonewright entry: the
+  new `Admin\AdminWarnings::count()` is the number of notices the current user
+  would see on a Stonewright screen (production mode, sandbox crash, second
+  installed copy, OAuth keys, blocked MCP route, domain mismatch, rescue
+  helper). Each notice has a predicate the count shares with it
+  (`AdminBootstrap::production_mode_mismatch()`,
+  `CrashRecovery::crashed_files()`, `DuplicateCopies::has_duplicates()`,
+  `AuthorizationLifecycle::keys_missing()`,
+  `McpRuntimeNotice::is_active_for_current_user()`,
+  `PluginRegistration::domain_mismatch_active()`,
+  `RescueInstaller::has_notice()`). Nothing is counted while the sidebar entry
+  is hidden, and the title passed to `add_menu_page()` is unchanged.
+
+### Security
+
+- `RegisteredAbility::has_permission()` (and `check_permissions()`, which calls
+  it) now refuses a user who lacks the Stonewright MCP capability
+  (`Permissions::can_use_mcp_transport()`: `edit_posts` by default, set with the
+  `stonewright_mcp_required_capability` filter) with the 403
+  `stonewright_mcp_capability_required` error, before the input is normalised or
+  validated and before the ability's own permission callback runs. Only the
+  runtimes that run an ability by name reach these methods, so every such path
+  now needs the capability, not only Stonewright's own MCP servers. wp-admin,
+  WP-CLI, cron and the plugin's own `/stonewright/v1` routes call the ability
+  object directly and are unaffected.
+
 ## [1.0.0-beta.19.2] - 2026-11-20
 
 ### Fixed
@@ -162,150 +231,9 @@
 
 - Align the plugin version with the companion. No other plugin change.
 
-## [1.0.0-beta.18] - 2026-10-26
-
-### Added
-
-- Keep a masked, size-capped copy of the code `stonewright/php-execute` ran, so
-  an administrator can see what ran after an incident. The audit row still holds
-  `code_sha256`, the hash of the code as it ran, and now also `code_ref`,
-  `code_bytes` and `code_truncated`. Passwords, tokens, API keys, authorization
-  headers and WordPress keys and salts are masked, the copy is cut at 256 KiB, and
-  a call a guard refused is kept too. Administrators read it under Audit log >
-  View code. The daily audit retention job deletes copies older than the
-  retention window, and a full data removal deletes the folder. The setting
-  **Keep the code php-execute runs** (on by default) or the constant
-  `STONEWRIGHT_PHP_EXECUTE_KEEP_CODE` set to `false` keeps only the hash, and
-  only a person in wp-admin can turn the setting off.
-- Add guard rails for busy production sites. They warn by default; a refusal is
-  always a setting an administrator turns on. See `docs/busy-sites.md`.
-  - A site pressure signal: one timed `SELECT 1`, with the machine load and the
-    memory in use, read only when optional work is about to start and reused for
-    30 seconds. While the level is `elevated` or `critical`, the lesson
-    migrations and the rescue helper check wait, and the health probe asks for
-    the front page alone. At `critical` schema repairs and the change journal
-    rewrite wait as well, and any probe is one short request. The memory a
-    request uses counts for that request only. Ability responses carry
-    `site_pressure` with the level and a hint to batch writes. The thresholds
-    are filterable (`stonewright_site_pressure_thresholds`).
-  - A write freeze set in wp-admin under Setup > Settings > Busy sites: a time and a
-    reason. While it is on, abilities that change the site answer
-    `stonewright_write_freeze` (status 423) with the end time and the reason; reads,
-    the task start, and the rollbacks and restores of the change history keep
-    working. Only a person in wp-admin lifts the freeze or ends it sooner.
-  - Elementor write pacing: saves of one document are counted in a ten-minute
-    window, whoever makes them. The response of the third save carries
-    `write_pacing` with a hint to use one `elementor-v3-batch-mutate` apply. The new
-    setting `stonewright_elementor_write_pacing` is `warn` by default; `strict` also
-    refuses the sixth save with `stonewright_write_pacing` (status 429, with
-    `retry_after`), and `off` counts nothing. Editor autosaves are not counted.
-    Only a person in wp-admin makes it looser.
-  - Cache-purge advisories: with LiteSpeed Cache active and its Auto Purge Rules
-    set to purge all pages on a save, or to purge everything on an update,
-    `stonewright-task-start` (`site.cache_purge`), `stonewright-site-pulse`, the
-    plugin and sandbox activate and deactivate abilities (`cache_purge`) and a notice
-    after an Elementor, kit or template write tell the agent to batch its changes.
-    Stonewright does not change the cache rules.
-- Abilities whose output gained fields: every ability response may carry
-  `site_pressure` and `write_pacing`; `stonewright-task-start` and
-  `stonewright-workflow-preflight` carry `site.cache_purge`; `stonewright-site-pulse`,
-  `stonewright-plugin-activate`, `stonewright-plugin-deactivate`,
-  `stonewright-sandbox-activate` and `stonewright-sandbox-deactivate` carry
-  `cache_purge`. The permission gate changed: write abilities are refused during a
-  freeze (rollbacks and restores of the change history are exempt). Backup, token, validation and audit
-  gates are unchanged, and a change of the freeze or the pacing setting is audited.
-- `wp stonewright cleanup` removes the runtime state Stonewright rebuilds on its
-  own (locks, back-offs, cached verdicts, the rescue helper's remembered state,
-  the site pressure measurement, and Elementor editor baselines and save counts) from the command line, and is safe on a live
-  site. With `--all-data --yes` it also removes every Stonewright table, option,
-  transient, scheduled event and state file, as `STONEWRIGHT_REMOVE_ALL_DATA`
-  does at uninstall. It deactivates the plugin first, so the plugin does not
-  create its tables and keys again, and it does not delete the plugin files or
-  the rescue helper. On a multisite network it acts on the selected site, or on
-  every site with `--network`. It is for a host where deleting the plugin from
-  wp-admin runs into a resource limit and `wp-config.php` cannot be edited.
-
-### Fixed
-
-- Stop checking Stonewright's database tables on every request. Each store
-  looked at its table on each page load, which cost queries on every front-end,
-  wp-admin, and REST request, and many requests at once could try to repair the
-  same table together. The stored schema version is now trusted. A table is
-  repaired under a lock, and a failed install is not tried again for ten
-  minutes. A table that lost a column is still repaired on activation, on a
-  version change, once a day, and on the first write that fails with a schema
-  error.
-- Keep the options Stonewright reads while it starts in WordPress's autoloaded
-  set, so they arrive with the other autoloaded options in one query instead of
-  one query each on a site without a persistent object cache. This covers the
-  table schema versions, the dangerous-function notice, the registered widget
-  slugs, the widget scan verdicts, the locked domain with its mismatch record,
-  and the name of the change journal file. The mismatch record and the journal
-  file name do not exist on a healthy site, and a missing option costs a query
-  too, so both are now stored empty and clearing the mismatch record empties it
-  instead of deleting it. An existing site is switched on its next version
-  change or when the plugin is activated again.
-- Run the upgrade steps that follow a plugin update in one request at a time,
-  so concurrent requests on a busy site do not each repeat them, and keep a
-  table repair that fails from stopping the update or an activation.
-- Run the two lesson migrations once on upgrade and then once a day, with at
-  most five attempts, instead of scanning the memory table on every request. An
-  attempt that a resource limit killed counts as an attempt.
-- Cache the MCP compatibility check for an hour per set of active plugins
-  instead of repeating it on every request.
-- Resolve the OpenSSL configuration for OAuth key generation only when a key is
-  generated, and skip paths outside `open_basedir`. Before, every request
-  probed those paths, and on a server with an `open_basedir` limit that logged
-  the same warnings again each time.
-- Scan a generated Elementor widget once per version of its file instead of on
-  every request. A rejected widget is reported once, as one agent notice and
-  one log line, not on each request, and a cached verdict is dropped when the
-  plugin or its widget rules change.
-- Import the change journal file once per change, under a short claim, so
-  concurrent requests do not import it together. A request waits at most a
-  quarter of a second for the file lock, and a file that stays over 1 MB is
-  remembered by its size and modification time instead of being rewritten on
-  every admin and REST request.
-- Check the rescue helper's integrity every twelve hours, at once when its size
-  or modification time changes, and when the plugin version changes or after an
-  update, instead of reading and hashing it on every wp-admin request. A repair
-  that failed is tried again after five minutes.
-- Page `tools/list` by byte budget with MCP cursors, so a site whose tool surface
-  passes 1 MiB (for example the `full` profile with Elementor Pro and WooCommerce)
-  still connects. The companion read at most 1 MiB of a response and reported a
-  longer `tools/list` as an HTTP 200 failure, so `stonewright-reconnect` failed
-  although the credentials worked. A page now holds at most 768 KiB of tools, and
-  a client that does not send a cursor still gets the whole `essential` surface on
-  one page. A stale cursor is answered with `-32602` and the message
-  `Invalid cursor`. `STONEWRIGHT_MCP_TOOLS_LIST_PAGE_BYTES` or the
-  `stonewright_mcp_tools_list_page_bytes` filter sets the budget, and `0` turns
-  paging off. `composer tokens:measure` also reports each surface's
-  `tools_list_bytes`, `largest_tool` and `pages_at_default_budget`.
-- Stop the change journal import, the rescue helper check and the audit, change
-  history and OAuth clean-up events from failing on a file that disappears while
-  their request runs, as when the plugin folder is deleted, updated or renamed.
-  These hooks now check that the classes they need are still on disk and return
-  when they are not. Before, the autoloader failed on the missing file and
-  WordPress mailed a fatal error for each request that had started before the
-  deletion finished. Other late hooks of the plugin still load their classes
-  when they run, so deactivate the plugin before deleting it.
-- Remove the plugin's runtime state on deactivation and on every uninstall, with
-  or without `STONEWRIGHT_REMOVE_ALL_DATA`: lock rows, schema back-offs, the
-  cached compatibility and widget verdicts, the rescue helper's remembered
-  state, the loopback probe cool-down, the site pressure measurement, and
-  Elementor editor baselines and save counts. The
-  scheduled events are unscheduled on every uninstall too, on every site of a
-  network. Settings, tables, OAuth clients and keys, memory, skills and the
-  audit history stay unless the constant asks for their removal.
-- Keep Elementor editor baselines as transients that expire seven days after
-  they were last written, instead of options that stayed in `wp_options` for
-  every post and user who ever opened the editor. A baseline that expired counts
-  as missing, so an editor tab left open for more than a week is no longer
-  refused as stale. Baselines stored by an earlier version are read once and
-  moved.
-
 ## Older releases
 
+- [1.0.0-beta.18](../docs/releases/1.0.0-beta.18.md)
 - [1.0.0-beta.17.2](../docs/releases/1.0.0-beta.17.2.md)
 - [1.0.0-beta.17.1](../docs/releases/1.0.0-beta.17.1.md)
 - [1.0.0-beta.17](../docs/releases/1.0.0-beta.17.md)

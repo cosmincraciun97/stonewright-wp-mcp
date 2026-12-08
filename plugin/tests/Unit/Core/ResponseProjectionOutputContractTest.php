@@ -58,10 +58,12 @@ final class ResponseProjectionOutputContractTest extends TestCase {
 			'stonewright_essential_tools_mode' => true,
 		];
 		$GLOBALS['stonewright_test_rest_validator'] = [ CoreRestSchemaValidator::class, 'validate' ];
+		$GLOBALS['stonewright_test_user_caps']      = [ 'edit_posts' => true ];
 	}
 
 	protected function tearDown(): void {
 		unset( $_SERVER['HTTP_MCP_SESSION_ID'], $GLOBALS['stonewright_test_rest_validator'] );
+		$GLOBALS['stonewright_test_user_caps']  = [];
 		$GLOBALS['stonewright_test_transients'] = [];
 		$GLOBALS['stonewright_test_options']    = [];
 	}

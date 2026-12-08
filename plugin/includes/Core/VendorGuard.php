@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Stonewright\WpMcp\Core;
 
+use Stonewright\WpMcp\Admin\AdminScreens;
+
 /**
  * Detects missing Composer vendor installs and surfaces clear failure UX.
  *
@@ -74,7 +76,7 @@ final class VendorGuard {
 		if ( null === $error ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! AdminScreens::is_stonewright_screen() ) {
 			return;
 		}
 

@@ -1,0 +1,9 @@
+# WP-CLI's project config for the e2e sites. Every .wp-env*.json here mounts it at the WordPress root.
+# wp-env writes this file itself when it is missing; this one takes its place, so it keeps wp-env's setting.
+apache_modules:
+  - mod_rewrite
+
+# WP-CLI 3.0 runs `wp plugin` and `wp theme` commands as admin requests. A plugin that redirects on the first admin
+# request after its activation (Elementor does) then ends the next `wp plugin activate` of wp-env's setup with exit
+# status 0, and the plugin it was given stays inactive. The cli context runs every command the way WP-CLI 2 did.
+context: cli

@@ -1,6 +1,6 @@
 {
 	"name": "@stonewright/companion",
-	"version": "1.0.0-beta.19.2",
+	"version": "1.0.0-beta.20",
 	"description": "Node companion for the Stonewright WordPress MCP plugin: WP-CLI, health checks, and optional MCP HTTP proxy.",
 	"type": "module",
 	"license": "MIT",
@@ -30,11 +30,12 @@
 		".": "./dist/index.js"
 	},
 	"overrides": {
-		"@hono/node-server": "^2.0.5",
+		"@hono/node-server": "^2.1.11",
 		"brace-expansion": "5.0.12",
+		"cross-spawn": "7.1.2",
 		"esbuild": "^0.28.1",
 		"fast-uri": "3.1.9",
-		"hono": "4.13.13",
+		"hono": "4.13.24",
 		"ip-address": "10.7.5",
 		"js-yaml": "4.3.2",
 		"nanoid": "3.3.18",
