@@ -11,6 +11,13 @@ development builds were never stable releases.
 
 ## [Unreleased]
 
+### Security
+
+- Companion: update the shipped dependencies that `npm audit` flagged
+  (cross-spawn 7.1.2, hono 4.13.24, @hono/node-server 2.1.11; the advisory ids
+  are in the companion changelog). The tool contracts and token budgets are
+  unchanged.
+
 ## [1.0.0-beta.19.2] - 2026-11-20
 
 ### Fixed
