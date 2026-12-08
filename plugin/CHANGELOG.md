@@ -4,11 +4,25 @@
 
 ### Fixed
 
+- The default MCP server of the WordPress MCP Adapter is no longer created without its three tools. Where
+  another plugin loads MCP Adapter 0.7 or newer, and on WordPress 6.7 and 6.8, every REST request wrote three
+  "ability does not exist" lines to the PHP error log. The server is now created only when its tools can be
+  registered, a server never lists an ability that is not registered, and nothing is logged per request.
+- Stonewright's MCP servers keep their tools when another plugin builds the REST API while abilities are
+  still being registered.
+- An MCP adapter that Stonewright cannot use is written to the log once per cause, not on every request.
+- While another plugin's MCP adapter is in use, Stonewright no longer reads the list of installed plugins on
+  every REST request and every admin page.
 - A `wp plugin` or `wp theme` command run with WP-CLI 3.0 within a minute of
   Stonewright's first activation now does its work. WP-CLI 3.0 runs these
   commands as admin requests, and Stonewright's one-time redirect to the
   Overview ended them early, with exit status 0. WP-CLI commands are no longer
   redirected.
+
+### Changed
+
+- Troubleshoot shows the plugin and the version of the MCP adapter in use, says when that version is outside
+  the range Stonewright is tested with, and lists tools a server had to leave out.
 
 ## [1.0.0-beta.19.2] - 2026-11-20
 
