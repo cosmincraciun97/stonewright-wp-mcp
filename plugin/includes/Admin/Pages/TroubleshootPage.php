@@ -137,9 +137,10 @@ final class TroubleshootPage {
 
 		if ( $compatible ) {
 			$body = Notice::callout( 'ok', __( 'Runtime contract compatible', 'stonewright' ), __( 'Every loaded MCP and Abilities symbol satisfies its exact ABI.', 'stonewright' ) );
-			if ( McpRuntimeStatus::FOREIGN === $status['state'] ) {
-				$body .= Notice::callout( 'info', __( 'MCP adapter in use', 'stonewright' ), $status['summary'] );
-			}
+			// The adapter in use, whoever ships it; a warning when its version is outside the range Stonewright is tested with.
+			$version = (string) $status['adapter_version'];
+			$tested  = '' === $version || McpRuntimeStatus::OK === $status['state'] || McpAbilitiesCompatibilityPreflight::adapter_version_is_tested( $version );
+			$body   .= Notice::callout( $tested ? 'info' : 'warn', __( 'MCP adapter in use', 'stonewright' ), $status['summary'] );
 			$body .= self::left_out_html();
 		} else {
 			$body = Notice::callout( 'danger', __( 'MCP route unavailable', 'stonewright' ), '', [ 'text_html' => self::lines( [ $status['summary'], $status['remedy'] ] ) ] );
@@ -183,7 +184,7 @@ final class TroubleshootPage {
 	private static function left_out_html(): string {
 		$html = '';
 		foreach ( McpServerComponents::records() as $record ) {
-			$names   = array_values( array_filter( array_map( static fn ( $name ): string => is_scalar( $name ) ? sanitize_text_field( (string) $name ) : '', (array) ( $record['names'] ?? [] ) ), 'strlen' ) );
+			$names   = array_values( array_filter( array_map( static fn ( $name ): string => is_scalar( $name ) ? sanitize_text_field( (string) $name ) : '', (array) ( $record['names'] ?? [] ) ), static fn ( string $name ): bool => '' !== $name ) );
 			$adapter = trim( sanitize_text_field( is_scalar( $record['adapter_owner'] ?? null ) ? (string) $record['adapter_owner'] : '' ) . ' ' . sanitize_text_field( is_scalar( $record['adapter_version'] ?? null ) ? (string) $record['adapter_version'] : '' ) );
 			$lines   = [
 				sprintf(

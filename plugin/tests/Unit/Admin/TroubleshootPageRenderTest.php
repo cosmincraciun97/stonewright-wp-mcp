@@ -159,6 +159,27 @@ final class TroubleshootPageRenderTest extends TestCase {
 		self::assertStringNotContainsString( 'MCP route unavailable', $html );
 	}
 
+	public function test_stonewrights_own_adapter_is_named_with_its_version_as_information(): void {
+		( new \ReflectionProperty( McpAbilitiesCompatibilityPreflight::class, 'current' ) )->setValue(
+			null,
+			[ 'compatible' => true, 'adapter' => [ 'selected_owner' => 'plugin:stonewright', 'selected_version' => '0.6.1', 'foreign_runtime' => false ], 'abilities' => [], 'blocking_reasons' => [] ]
+		);
+
+		$html = self::render();
+
+		self::assertStringContainsString( 'MCP adapter in use', $html );
+		self::assertStringContainsString( 'The MCP adapter bundled with Stonewright (version 0.6.1) serves the MCP route.', $html );
+		self::assertDoesNotMatchRegularExpression( '/sw-ui-callout--warn[^<]*>.*?MCP adapter in use/s', $html );
+	}
+
+	public function test_an_adapter_outside_the_tested_range_is_a_warning_that_names_the_range(): void {
+		self::runtime( true, [], true );
+
+		$html = self::render();
+
+		self::assertMatchesRegularExpression( '/sw-ui-callout--warn[^<]*>.*?MCP adapter in use/s', $html );
+		self::assertStringContainsString( 'outside the range Stonewright is tested with', $html );
+	}
 	/** @return array<string,array<string,mixed>> */
 	private static function left_out( string $server, string $kind, array $names, int $count ): array {
 		return [

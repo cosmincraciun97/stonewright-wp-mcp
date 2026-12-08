@@ -1215,6 +1215,8 @@ if ( ! function_exists( 'wp_is_block_theme' ) ) {
 
 if ( ! function_exists( 'get_plugins' ) ) {
 	function get_plugins( string $plugin_folder = '' ): array {
+		$GLOBALS['stonewright_test_get_plugins_calls'] = (int) ( $GLOBALS['stonewright_test_get_plugins_calls'] ?? 0 ) + 1;
+
 		return array_merge(
 			[
 				'stonewright/stonewright.php' => [

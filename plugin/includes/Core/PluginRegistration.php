@@ -221,7 +221,7 @@ final class PluginRegistration {
 			McpServerComponents::register();
 			\WP\MCP\Core\McpAdapter::instance();
 		} elseif ( ! $compatibility['compatible'] ) {
-			Logger::warning( 'mcp_adapter_ownership_conflict', [ 'preflight' => $compatibility ] );
+			McpAbilitiesCompatibilityPreflight::log_conflict_once( $compatibility );
 		}
 	}
 

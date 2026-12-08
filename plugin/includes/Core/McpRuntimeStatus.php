@@ -40,6 +40,40 @@ final class McpRuntimeStatus {
 	}
 
 	/**
+	 * The state alone. No text is built and no plugin header is read, so it may run on every request.
+	 *
+	 * @param array<string,mixed>|null $report A report of McpAbilitiesCompatibilityPreflight::inspect(); the one of this request when null.
+	 */
+	public static function state( ?array $report = null ): string {
+		$report ??= McpAbilitiesCompatibilityPreflight::current() ?? [ 'compatible' => true ];
+		if ( true !== ( $report['compatible'] ?? false ) ) {
+			return self::BLOCKED;
+		}
+		$adapter = is_array( $report['adapter'] ?? null ) ? $report['adapter'] : [];
+
+		return true === ( $adapter['foreign_runtime'] ?? false ) ? self::FOREIGN : self::OK;
+	}
+
+	/**
+	 * What blocks the route, as one short token: another owner, version or reason is another cause. Computed from the
+	 * raw report, so no plugin header is read. The token is the one a dismissal of the notice is stored under.
+	 *
+	 * @param array<string,mixed> $report A report of McpAbilitiesCompatibilityPreflight::inspect().
+	 */
+	public static function report_cause( array $report ): string {
+		$adapter = is_array( $report['adapter'] ?? null ) ? $report['adapter'] : [];
+		$reasons = array_values( array_filter( array_map( 'sanitize_key', array_map( 'strval', (array) ( $report['blocking_reasons'] ?? [] ) ) ) ) );
+		$first   = $reasons[0] ?? '';
+		// An Abilities API conflict is reported without an adapter owner or version (blocked_abilities()).
+		$adapter_role = ! str_starts_with( $first, 'abilities_registry_' ) && ! str_starts_with( $first, 'ability_' );
+		$owner        = $adapter_role ? self::text( $adapter['selected_owner'] ?? '' ) : '';
+		$version      = $adapter_role ? self::text( $adapter['selected_version'] ?? ( $adapter['abi']['version'] ?? '' ) ) : '';
+		sort( $reasons );
+
+		return substr( hash( 'sha256', implode( '|', [ $owner, $version, implode( ',', $reasons ) ] ) ), 0, 16 );
+	}
+
+	/**
 	 * @param array<string,mixed> $report A report of McpAbilitiesCompatibilityPreflight::inspect().
 	 * @return array{state:string,adapter_owner:string,adapter_plugin:string,adapter_version:string,blocking_reasons:list<string>,abi_issues:list<string>,summary:string,remedy:string}
 	 */
@@ -129,7 +163,13 @@ final class McpRuntimeStatus {
 				'adapter_version'  => $version,
 				'blocking_reasons' => [],
 				'abi_issues'       => [],
-				'summary'          => __( 'The MCP adapter bundled with Stonewright serves the MCP route.', 'stonewright' ),
+				'summary'          => '' === $version
+					? __( 'The MCP adapter bundled with Stonewright serves the MCP route.', 'stonewright' )
+					: sprintf(
+						/* translators: %s: adapter version */
+						__( 'The MCP adapter bundled with Stonewright (version %s) serves the MCP route.', 'stonewright' ),
+						$version
+					),
 				'remedy'           => '',
 			];
 		}
@@ -147,7 +187,12 @@ final class McpRuntimeStatus {
 				__( 'The MCP adapter in use is the copy bundled with %1$s (version %2$s). Stonewright serves its MCP route through it.', 'stonewright' ),
 				$who['phrase'],
 				'' === $version ? __( 'unknown', 'stonewright' ) : $version
-			),
+			) . ( '' === $version || McpAbilitiesCompatibilityPreflight::adapter_version_is_tested( $version ) ? '' : ' ' . sprintf(
+				/* translators: 1: lowest tested adapter version, 2: first adapter version that is not covered */
+				__( 'This version is outside the range Stonewright is tested with (%1$s up to, not including, %2$s).', 'stonewright' ),
+				McpAbilitiesCompatibilityPreflight::TESTED_ADAPTER_VERSIONS[0],
+				McpAbilitiesCompatibilityPreflight::TESTED_ADAPTER_BELOW
+			) ),
 			'remedy'           => '',
 		];
 	}

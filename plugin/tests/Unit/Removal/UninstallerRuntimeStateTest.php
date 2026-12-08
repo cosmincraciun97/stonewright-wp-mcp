@@ -125,6 +125,7 @@ final class UninstallerRuntimeStateTest extends TestCase {
 			'widget scans'    => ScanCache::OPTION,
 			'mcp preflight'   => McpAbilitiesCompatibilityPreflight::OPTION,
 			'mcp left out'    => McpServerComponents::OPTION,
+			'mcp conflict'    => McpAbilitiesCompatibilityPreflight::CONFLICT_LOGGED_OPTION,
 			'option locks'    => self::constant( OptionLock::class, 'PREFIX' ),
 			'helper keys'     => self::helper_constant( 'KEY_PREFIX' ),
 			'helper sessions' => self::helper_constant( 'SESSION_PREFIX' ),
