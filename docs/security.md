@@ -34,7 +34,7 @@ An MCP client that authenticates with an administrator account can call any abil
 
 Every WordPress account holds `read`, and WordPress lets every account create an Application Password, so `read` would let a subscriber or a shop customer call the abilities that only ask for it. Both MCP routes (`mcp/stonewright`, with an Application Password, and `mcp/stonewright-oauth`, with an OAuth bearer) therefore admit only an account that holds `edit_posts`: contributors, authors, editors and administrators. A subscriber's request gets the same refusal as any other request WordPress does not allow, and an OAuth grant is checked again at the consent screen, the code exchange, each refresh and each request, so the screen is not offered to an account that could not use the tools and a grant stops working when its account loses the capability.
 
-A site can change the capability with the `stonewright_mcp_required_capability` filter, which receives `edit_posts` and returns a capability name (for example `read` to admit every account, or `publish_posts` to keep contributors out); a value that is not a non-empty string is ignored. The filter applies to both routes and to the OAuth consent pages.
+A site can change the capability with the `stonewright_mcp_required_capability` filter, which receives `edit_posts` and returns a capability name (for example `read` to admit every account, or `publish_posts` to keep contributors out); a value that is not a non-empty string is ignored. The filter applies to both routes, to the OAuth consent pages and to every other path that runs an ability by name (see [Site policy filters on abilities](#site-policy-filters-on-abilities)).
 
 Site knowledge is for administrators even when an account may connect: `task-start` and `context-bootstrap` return the matched site memory, custom instructions, user context, recurring errors and incident actions only to an account with `manage_options`, as `memory-list`, `memory-get` and `system-instructions-get` do; any other account gets the rest of the context with those sections empty.
 
@@ -204,6 +204,17 @@ itself, or as the target of the REST runner). The refusal carries the settings
 link and `agent_must_stop`. A confirmation token still unlocks an ordinary
 ability outside the active profile on the REST runner. To block an ability on
 every path, disable it (`stonewright_disabled_abilities`).
+
+The capability that the Stonewright MCP servers require
+(`stonewright_mcp_required_capability`, `edit_posts` by default) is enforced on
+every path that runs an ability by name as well: the MCP adapter's servers, the
+`execute-ability` relay, and WordPress's Abilities API routes. An account below
+it is refused, with `stonewright_mcp_capability_required` (403, or 401 when signed
+out) where the runtime passes the error on, before the input is validated and
+before the ability's own permission callback runs; an account at or above it
+gets that callback's own answer, so the capability never grants more than the
+ability itself allows. wp-admin, WP-CLI, cron and the plugin's own
+`/stonewright/v1` routes keep their own permission checks.
 
 The plugin has no REST route that writes, activates or deletes sandbox files.
 Sandbox files are managed on the Sandbox Library admin page and by the `sandbox-*`

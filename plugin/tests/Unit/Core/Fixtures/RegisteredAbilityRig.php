@@ -23,12 +23,15 @@ trait RegisteredAbilityRig {
 		$GLOBALS['stonewright_test_filters']        = [];
 		$GLOBALS['stonewright_test_actions']        = [];
 		$GLOBALS['stonewright_test_rest_validator'] = self::validator();
+		// An account that holds the capability the MCP servers require, which a call by name needs.
+		$GLOBALS['stonewright_test_user_caps']      = [ 'edit_posts' => true ];
 	}
 
 	protected function remove_rig(): void {
 		$GLOBALS['stonewright_test_filters'] = [];
 		$GLOBALS['stonewright_test_actions'] = [];
 		unset( $GLOBALS['stonewright_test_rest_validator'] );
+		$GLOBALS['stonewright_test_user_caps'] = [];
 	}
 
 	/**

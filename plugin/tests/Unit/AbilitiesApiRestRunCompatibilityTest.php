@@ -30,6 +30,12 @@ final class AbilitiesApiRestRunCompatibilityTest extends TestCase {
 		if ( ! class_exists( 'WP_Abilities_Registry', false ) && is_readable( self::VENDOR_REGISTRY ) ) {
 			require_once self::VENDOR_REGISTRY;
 		}
+		// A call by name needs the capability the MCP servers require.
+		$GLOBALS['stonewright_test_user_caps'] = [ 'edit_posts' => true ];
+	}
+
+	protected function tearDown(): void {
+		$GLOBALS['stonewright_test_user_caps'] = [];
 	}
 
 	public function test_ability_registry_uses_stonewright_compatibility_class(): void {

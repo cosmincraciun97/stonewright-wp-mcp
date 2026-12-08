@@ -51,6 +51,19 @@
   `RescueInstaller::has_notice()`). Nothing is counted while the sidebar entry
   is hidden, and the title passed to `add_menu_page()` is unchanged.
 
+### Security
+
+- `RegisteredAbility::has_permission()` (and `check_permissions()`, which calls
+  it) now refuses a user who lacks the Stonewright MCP capability
+  (`Permissions::can_use_mcp_transport()`: `edit_posts` by default, set with the
+  `stonewright_mcp_required_capability` filter) with the 403
+  `stonewright_mcp_capability_required` error, before the input is normalised or
+  validated and before the ability's own permission callback runs. Only the
+  runtimes that run an ability by name reach these methods, so every such path
+  now needs the capability, not only Stonewright's own MCP servers. wp-admin,
+  WP-CLI, cron and the plugin's own `/stonewright/v1` routes call the ability
+  object directly and are unaffected.
+
 ## [1.0.0-beta.19.2] - 2026-11-20
 
 ### Fixed
