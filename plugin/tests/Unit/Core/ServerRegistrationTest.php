@@ -9,6 +9,7 @@ use Stonewright\WpMcp\Authorization\WordPress\ProtectedResource;
 use Stonewright\WpMcp\Core\AbilityRegistry;
 use Stonewright\WpMcp\Core\McpAbilitiesCompatibilityPreflight;
 use Stonewright\WpMcp\Core\McpRegistrationState;
+use Stonewright\WpMcp\Core\McpServerComponents;
 use Stonewright\WpMcp\Core\ServerRegistration;
 use Stonewright\WpMcp\Design\Direction\DesignDirectionService;
 use Stonewright\WpMcp\Security\Permissions;
@@ -41,6 +42,7 @@ final class ServerRegistrationTest extends TestCase {
 		remove_all_actions( 'mcp_adapter_init' );
 		McpAbilitiesCompatibilityPreflight::reset_for_tests();
 		McpRegistrationState::reset_for_tests();
+		McpServerComponents::reset_for_tests();
 		ErrorReturningMcpAdapter::reset();
 		unset( $_SERVER['HTTP_MCP_SESSION_ID'] );
 		$GLOBALS['stonewright_test_filters']    = [];
@@ -135,6 +137,51 @@ final class ServerRegistrationTest extends TestCase {
 		self::assertCount( 30, $tools );
 	}
 
+	public function test_a_name_that_is_not_registered_is_not_passed_to_create_server(): void {
+		$names   = AbilityRegistry::mcp_server_ability_names();
+		$missing = $names[0];
+		McpServerComponents::set_lookup( static fn ( string $name ): bool => $name !== $missing );
+
+		$adapter = new CapturingMcpAdapter();
+		ServerRegistration::register_server( $adapter );
+
+		foreach ( [ 0, 1 ] as $server ) {
+			$tools = $adapter->calls[ $server ][9];
+			self::assertNotContains( $missing, $tools );
+			self::assertCount( count( $names ) - 1, $tools );
+		}
+	}
+
+	/**
+	 * Another plugin can build the REST server from inside the abilities hook, before this plugin's turn on it.
+	 * The servers must not list abilities that are not registered yet, so they are registered first.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_while_the_abilities_hook_runs_the_abilities_are_registered_before_the_servers_list_them(): void {
+		require_once __DIR__ . '/Fixtures/AbilitiesApiFunctions.php';
+		$GLOBALS['stonewright_test_registered_abilities'] = [];
+
+		// Outside the hook nothing registers the abilities, and a server never lists a name that is not registered.
+		$outside = new CapturingMcpAdapter();
+		ServerRegistration::register_server( $outside );
+		self::assertSame( [], $outside->calls[0][9] );
+		self::assertSame( [], $outside->calls[1][9] );
+
+		$GLOBALS['stonewright_test_did_actions']['wp_abilities_api_init']   = 1;
+		$GLOBALS['stonewright_test_doing_action']['wp_abilities_api_init'] = true;
+		McpServerComponents::reset_for_tests();
+
+		$inside = new CapturingMcpAdapter();
+		ServerRegistration::register_server( $inside );
+
+		$expected = AbilityRegistry::mcp_server_ability_names();
+		self::assertNotSame( [], $expected );
+		self::assertEqualsCanonicalizing( $expected, $inside->calls[0][9] );
+		self::assertEqualsCanonicalizing( $expected, $inside->calls[1][9] );
+		self::assertSame( [], array_diff( $inside->calls[0][9], array_keys( $GLOBALS['stonewright_test_registered_abilities'] ) ), 'every listed tool is registered' );
+	}
 	public function test_session_widened_surface_registers_union_tools(): void {
 		$_SERVER['HTTP_MCP_SESSION_ID'] = 'server-registration-session-union';
 		self::assertTrue(

@@ -86,6 +86,7 @@ final class McpAbilitiesCompatibilityPreflight {
 	public static function register(): void {
 		foreach ( [ 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'switch_theme' ] as $hook ) {
 			add_action( $hook, [ self::class, 'forget' ], 10, 0 );
+			add_action( $hook, [ McpServerComponents::class, 'forget' ], 10, 0 );
 		}
 	}
 

@@ -1014,6 +1014,14 @@ final class SetupDiagnostics {
 		if ( '' !== $runtime['adapter_plugin'] ) {
 			$evidence['adapter_plugin'] = $runtime['adapter_plugin'];
 		}
+		$left_out = [];
+		foreach ( \Stonewright\WpMcp\Core\McpServerComponents::records() as $record ) {
+			$left_out[] = sanitize_text_field( sprintf( '%s %s %d: %s', is_scalar( $record['server'] ?? null ) ? (string) $record['server'] : '', is_scalar( $record['kind'] ?? null ) ? (string) $record['kind'] : '', (int) ( $record['count'] ?? 0 ), implode( ', ', array_map( 'strval', array_filter( (array) ( $record['names'] ?? [] ), 'is_scalar' ) ) ) ) );
+		}
+		if ( [] !== $left_out ) {
+			// Information only: Stonewright's own route works, so the check stays ok.
+			$evidence['left_out_components'] = implode( '; ', $left_out );
+		}
 		if ( McpRuntimeStatus::FOREIGN === $runtime['state'] ) {
 			return DiagnosticCheck::ok( 'mcp_runtime', __( 'MCP runtime', 'stonewright' ), $runtime['summary'], $evidence, $scope );
 		}

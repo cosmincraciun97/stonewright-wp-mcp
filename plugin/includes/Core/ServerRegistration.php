@@ -53,7 +53,13 @@ final class ServerRegistration {
 
 		$base_description = __( 'MCP server for design-accurate WordPress building.', 'stonewright' );
 		$description      = $base_description . "\n\n" . AgentInstructions::server_bootstrap_summary();
-		$tools            = AbilityRegistry::mcp_server_ability_names();
+		// Another plugin can build the REST server from inside the abilities hook, before this plugin's own turn on it
+		// (priority 20). The abilities are registered now so the servers list them; register_all() runs once.
+		if ( doing_action( 'wp_abilities_api_init' ) || doing_action( 'abilities_api_init' ) ) {
+			AbilityRegistry::register_all();
+		}
+		// A server never lists an ability that is not registered: the adapter logs each such name on every request.
+		$tools = McpServerComponents::only_registered( AbilityRegistry::mcp_server_ability_names(), self::SERVER_ID );
 
 		// Both servers admit only an account that holds the capability the MCP servers require: the adapter's
 		// own default, read, would admit every account, and any account can create an Application Password.

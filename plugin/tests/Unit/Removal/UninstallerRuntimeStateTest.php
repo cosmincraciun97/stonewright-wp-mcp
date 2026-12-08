@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Authorization\WordPress\Housekeeping;
 use Stonewright\WpMcp\Authorization\WordPress\StorageTables;
 use Stonewright\WpMcp\Core\McpAbilitiesCompatibilityPreflight;
+use Stonewright\WpMcp\Core\McpServerComponents;
 use Stonewright\WpMcp\Core\RescueInstaller;
 use Stonewright\WpMcp\Core\RuntimeState;
 use Stonewright\WpMcp\Core\Uninstaller;
@@ -123,6 +124,7 @@ final class UninstallerRuntimeStateTest extends TestCase {
 			'helper state'    => RescueInstaller::OPTION_STATE,
 			'widget scans'    => ScanCache::OPTION,
 			'mcp preflight'   => McpAbilitiesCompatibilityPreflight::OPTION,
+			'mcp left out'    => McpServerComponents::OPTION,
 			'option locks'    => self::constant( OptionLock::class, 'PREFIX' ),
 			'helper keys'     => self::helper_constant( 'KEY_PREFIX' ),
 			'helper sessions' => self::helper_constant( 'SESSION_PREFIX' ),

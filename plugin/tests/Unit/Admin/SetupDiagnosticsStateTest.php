@@ -107,6 +107,29 @@ final class SetupDiagnosticsStateTest extends TestCase {
 		self::assertSame( 'skipped', $checks['mcp_runtime']['status'] );
 	}
 
+	public function test_the_runtime_check_names_what_a_server_left_out_and_stays_ok(): void {
+		$GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'] = [
+			'fp' => [
+				'server'          => 'mcp-adapter-default-server',
+				'kind'            => 'tools',
+				'names'           => [ 'acme/missing' ],
+				'count'           => 1,
+				'adapter_owner'   => 'plugin:stonewright',
+				'adapter_version' => '0.6.1',
+				'first_seen'      => time() - 60,
+				'last_seen'       => time() - 60,
+			],
+		];
+
+		$check = self::checks()['mcp_runtime'];
+
+		self::assertSame( 'ok', $check['status'], 'Stonewright\'s route works; the record is information' );
+		self::assertSame( 'mcp-adapter-default-server tools 1: acme/missing', $check['evidence']['left_out_components'] );
+	}
+
+	public function test_the_runtime_check_has_no_left_out_evidence_when_nothing_was_left_out(): void {
+		self::assertArrayNotHasKey( 'left_out_components', self::checks()['mcp_runtime']['evidence'] );
+	}
 	public function test_a_matching_lock_passes_and_an_unset_lock_is_not_a_problem(): void {
 		self::lock_to( 'https://example.test/' );
 		$matching = self::checks();

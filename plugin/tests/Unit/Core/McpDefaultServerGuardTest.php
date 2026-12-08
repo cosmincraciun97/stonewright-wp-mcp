@@ -6,6 +6,7 @@ namespace Stonewright\WpMcp\Tests\Unit\Core;
 use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Core\McpAbilitiesCompatibilityPreflight;
 use Stonewright\WpMcp\Core\McpDefaultServerGuard;
+use Stonewright\WpMcp\Core\McpServerComponents;
 use Stonewright\WpMcp\Core\PluginRegistration;
 
 /**
@@ -21,6 +22,7 @@ use Stonewright\WpMcp\Core\PluginRegistration;
  *
  * @covers \Stonewright\WpMcp\Core\McpDefaultServerGuard
  * @covers \Stonewright\WpMcp\Core\PluginRegistration::maybe_boot_mcp_adapter
+ * @uses \Stonewright\WpMcp\Core\McpServerComponents
  */
 final class McpDefaultServerGuardTest extends TestCase {
 
@@ -120,7 +122,7 @@ final class McpDefaultServerGuardTest extends TestCase {
 		);
 	}
 
-	public function test_booting_the_adapter_attaches_the_guard_to_the_adapter_filter(): void {
+	public function test_booting_the_adapter_attaches_the_guard_and_the_config_filter(): void {
 		$plugin_root = dirname( __DIR__, 3 );
 		require_once $plugin_root . '/vendor/wordpress/abilities-api/includes/abilities-api/class-wp-ability.php';
 		require_once $plugin_root . '/vendor/wordpress/abilities-api/includes/abilities-api/class-wp-abilities-registry.php';
@@ -130,5 +132,9 @@ final class McpDefaultServerGuardTest extends TestCase {
 
 		$guard = $GLOBALS['stonewright_test_filters']['mcp_adapter_create_default_server'] ?? null;
 		self::assertSame( [ McpDefaultServerGuard::class, 'permit' ], $guard );
+		self::assertSame(
+			[ McpServerComponents::class, 'filter_default_server_config' ],
+			$GLOBALS['stonewright_test_filters'][ McpServerComponents::CONFIG_FILTER ] ?? null
+		);
 	}
 }

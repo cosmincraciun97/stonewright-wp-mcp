@@ -159,6 +159,52 @@ final class TroubleshootPageRenderTest extends TestCase {
 		self::assertStringNotContainsString( 'MCP route unavailable', $html );
 	}
 
+	/** @return array<string,array<string,mixed>> */
+	private static function left_out( string $server, string $kind, array $names, int $count ): array {
+		return [
+			'fingerprint-' . $server . $kind => [
+				'server'          => $server,
+				'kind'            => $kind,
+				'names'           => $names,
+				'count'           => $count,
+				'adapter_owner'   => 'plugin:foreign-seo',
+				'adapter_version' => '0.5.0',
+				'first_seen'      => time() - 3600,
+				'last_seen'       => time() - 60,
+			],
+		];
+	}
+
+	public function test_tools_a_server_had_to_leave_out_are_listed_as_a_warning(): void {
+		self::runtime( true, [], true );
+		$GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'] = self::left_out( 'mcp-adapter-default-server', 'tools', [ 'acme/missing', 'acme/gone' ], 12 );
+
+		$html = self::render();
+
+		self::assertStringContainsString( 'Left out of an MCP server', $html );
+		self::assertStringContainsString( 'mcp-adapter-default-server', $html );
+		self::assertStringContainsString( 'acme/missing, acme/gone', $html );
+		self::assertStringContainsString( '12', $html );
+		self::assertStringContainsString( '0.5.0', $html );
+		self::assertMatchesRegularExpression( '/sw-ui-callout--warn[^<]*>.*?Left out of an MCP server/s', $html );
+		self::assertStringContainsString( 'Runtime contract compatible', $html, 'the route itself still works' );
+	}
+
+	public function test_a_record_names_are_escaped(): void {
+		self::runtime( true, [], true );
+		$GLOBALS['stonewright_test_options']['stonewright_mcp_dropped_components'] = self::left_out( 'mcp-adapter-default-server', 'tools', [ 'acme/a&b' ], 1 );
+
+		$html = self::render();
+
+		self::assertStringContainsString( 'acme/a&amp;b', $html );
+		self::assertStringNotContainsString( 'acme/a&b', $html );
+	}
+
+	public function test_nothing_is_said_about_left_out_tools_when_none_were(): void {
+		self::runtime( true, [], true );
+
+		self::assertStringNotContainsString( 'Left out of an MCP server', self::render() );
+	}
 	public function test_the_page_refuses_without_manage_options(): void {
 		$GLOBALS['stonewright_test_user_caps'] = [];
 

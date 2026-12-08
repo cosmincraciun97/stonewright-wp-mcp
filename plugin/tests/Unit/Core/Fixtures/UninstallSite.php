@@ -86,6 +86,7 @@ namespace Stonewright\WpMcp\Tests\Unit\Core\Fixtures {
 			'_transient_stonewright_schema_backoff_audit',
 			'_transient_timeout_stonewright_schema_backoff_audit',
 			'stonewright_mcp_preflight',
+			'stonewright_mcp_dropped_components',
 			'stonewright_widget_scan_cache',
 			'stonewright_rescue_mu_state',
 			'stonewright_rescue_journal_seen',
