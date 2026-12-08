@@ -209,6 +209,8 @@ final class TroubleshootPageRenderTest extends TestCase {
 		self::assertStringContainsString( '0.5.0', $html );
 		self::assertMatchesRegularExpression( '/sw-ui-callout--warn[^<]*>.*?Left out of an MCP server/s', $html );
 		self::assertStringContainsString( 'Runtime contract compatible', $html, 'the route itself still works' );
+		self::assertStringContainsString( 'no ability is registered under these names', $html );
+		self::assertStringNotContainsString( 'Another plugin listed them', $html, 'the names may be the adapter\'s own or Stonewright\'s' );
 	}
 
 	public function test_a_record_names_are_escaped(): void {
@@ -226,6 +228,7 @@ final class TroubleshootPageRenderTest extends TestCase {
 
 		self::assertStringNotContainsString( 'Left out of an MCP server', self::render() );
 	}
+
 	public function test_the_page_refuses_without_manage_options(): void {
 		$GLOBALS['stonewright_test_user_caps'] = [];
 

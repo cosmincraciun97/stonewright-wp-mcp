@@ -144,11 +144,11 @@ or disables the other plugin.
   the rest of the adapter came from Stonewright's copy, the check still passes while both copies
   agree on the server API, which is checked.
 - *A version outside the tested range.* Stonewright is tested with MCP Adapter 0.6.1 up to, but not
-  including, 0.8.0. A working copy outside that range is still used, and the summary and the
-  Troubleshoot card then say that the version is outside the range Stonewright is tested with. It
-  is a warning that the route may behave differently, not an error: if an MCP client misbehaves
-  while it shows, update Stonewright, or the plugin that bundles the adapter, to a release inside
-  the range.
+  including, 0.8.0; a pre-release of 0.8.0 is already outside it. A working copy outside that
+  range is still used, and the summary and the Troubleshoot card then say that the version is
+  outside the range Stonewright is tested with. It is a warning that the route may behave
+  differently, not an error: if an MCP client misbehaves while it shows, update Stonewright, or the
+  plugin that bundles the adapter, to a release inside the range.
 - *A copy Stonewright cannot use* (older than 0.5.0, a different server API, or parts missing).
   The route `/wp-json/mcp/stonewright` cannot be served, so no MCP client can connect, although
   abilities still run inside WordPress. An error notice on every Stonewright screen, the Plugins screen and the Dashboard

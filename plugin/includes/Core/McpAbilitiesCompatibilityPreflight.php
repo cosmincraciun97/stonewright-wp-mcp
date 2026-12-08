@@ -121,12 +121,18 @@ final class McpAbilitiesCompatibilityPreflight {
 
 	/**
 	 * Whether a release of the adapter is in the range the matrix covers: from the first tested version up to, not
-	 * including, TESTED_ADAPTER_BELOW.
+	 * including, TESTED_ADAPTER_BELOW. Build metadata does not count, and a pre-release of TESTED_ADAPTER_BELOW
+	 * (0.8.0-beta.1, 0.8.0-RC1) already belongs to the untested line.
 	 */
 	public static function adapter_version_is_tested( string $version ): bool {
-		return self::is_semver( $version )
-			&& version_compare( $version, self::TESTED_ADAPTER_VERSIONS[0], '>=' )
-			&& version_compare( $version, self::TESTED_ADAPTER_BELOW, '<' );
+		if ( ! self::is_semver( $version ) ) {
+			return false;
+		}
+		$precedence = (string) preg_replace( '/\+.*$/', '', $version );
+		$line       = (string) preg_replace( '/-.*$/', '', $precedence );
+
+		return version_compare( $precedence, self::TESTED_ADAPTER_VERSIONS[0], '>=' )
+			&& version_compare( $line, self::TESTED_ADAPTER_BELOW, '<' );
 	}
 
 	/** A plugin or theme change can change which MCP adapter is loaded. */

@@ -521,7 +521,8 @@ manifests are ignored. Installed copies that Jetpack did not select are
 reported as shadowed, not automatically incompatible. The tested runtime is
 `wordpress/mcp-adapter` ^0.6.1 with Jetpack Autoloader ^5.0 and
 `wordpress/php-mcp-schema`; the adapter versions tested are 0.6.1 up to, but
-not including, 0.8.0 (`McpAbilitiesCompatibilityPreflight::TESTED_ADAPTER_VERSIONS`
+not including, 0.8.0, whose pre-releases are already outside it
+(`McpAbilitiesCompatibilityPreflight::TESTED_ADAPTER_VERSIONS`
 and `TESTED_ADAPTER_BELOW`, tied to `scripts/mcp-adapter-matrix/tags.json` by a
 unit test). A working adapter outside that range is used and reported as
 `untested_mcp_adapter_version`. WordPress 6.9 core Abilities and Stonewright's

@@ -204,7 +204,7 @@ final class TroubleshootPage {
 				/* translators: %s: the plugin that owns the MCP adapter and its version */
 				$lines[] = sprintf( __( 'MCP adapter in use: %s', 'stonewright' ), $adapter );
 			}
-			$lines[] = __( 'Another plugin listed them without registering them. Update or deactivate that plugin if its tools are missing from the server.', 'stonewright' );
+			$lines[] = __( 'They were listed for this server, but no ability is registered under these names. If they come from another plugin, update or deactivate that plugin if its tools are missing from the server.', 'stonewright' );
 			$html   .= Notice::callout( 'warn', __( 'Left out of an MCP server', 'stonewright' ), '', [ 'text_html' => self::lines( $lines ) ] );
 		}
 
