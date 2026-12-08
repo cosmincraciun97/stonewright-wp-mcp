@@ -304,6 +304,22 @@ final class McpRuntimeNoticeTest extends TestCase {
 		self::assertSame( 0, $GLOBALS['stonewright_test_get_plugins_calls'] );
 	}
 
+	/** The count on the menu entry asks this on every admin page; the status text reads the header of every installed plugin. */
+	public function test_the_menu_count_never_builds_the_status(): void {
+		$now = 1_800_000_000;
+		$GLOBALS['stonewright_test_get_plugins_calls'] = 0;
+
+		self::runtime( true, [] );
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now ) );
+		self::runtime( true, [], true );
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now ) );
+		self::runtime( false, [ 'adapter_abi_incompatible' ] );
+		self::assertTrue( McpRuntimeNotice::is_active_for_current_user( $now ), 'A blocked route that nobody dismissed.' );
+		McpRuntimeNotice::dismiss( 7, $now );
+		self::assertFalse( McpRuntimeNotice::is_active_for_current_user( $now + 60 ), 'A dismissed one.' );
+
+		self::assertSame( 0, $GLOBALS['stonewright_test_get_plugins_calls'] );
+	}
 	/** The token of a stored dismissal is what users already have: the algorithm of the release, written out. */
 	public function test_a_dismissal_stored_under_the_token_of_the_release_still_hides_the_notice(): void {
 		self::runtime( false, [ 'adapter_abi_incompatible' ] );
