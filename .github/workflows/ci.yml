@@ -354,9 +354,11 @@ jobs:
         # testing what it should.
         run: |
           set -euo pipefail
+          expected="$(node -p 'require("./.wp-env.package.json").plugins.map((source) => require("node:path").basename(source).replace(/\.zip$/, "").replace(/(\.\d+)+$/, "")).join(" ")')"
+          test -n "$expected"
           active="$(npx wp-env --config .wp-env.package.json run cli -- wp plugin list --status=active --field=name --context=cli)"
           missing=""
-          for plugin in $(node -p 'require("./.wp-env.package.json").plugins.map((source) => require("node:path").basename(source).replace(/\.zip$/, "").replace(/(\.\d+)+$/, "")).join(" ")'); do
+          for plugin in $expected; do
             grep -qxF -- "$plugin" <<<"$active" || missing="$missing $plugin"
           done
           if [ -n "$missing" ]; then
@@ -364,6 +366,7 @@ jobs:
             echo "::error::Plugins of .wp-env.package.json that are not active:$missing"
             exit 1
           fi
+          echo "Active: $expected"
       - name: Run admin-ui Playwright suite for this viewport group
         env:
           WP_BASE_URL: http://localhost:8888
