@@ -290,7 +290,7 @@ final class MenuOrderTest extends TestCase {
 		MenuOrder::apply();
 
 		self::assertSame(
-			'Stonewright <span class="awaiting-mod sw-menu-count"><span class="sw-menu-count__n" aria-hidden="true">2</span><span class="screen-reader-text"> 2 warnings</span></span>',
+			'Stonewright <span class="update-plugins count-2 sw-menu-count"><span class="sw-menu-count__n" aria-hidden="true">2</span><span class="screen-reader-text"> 2 warnings</span></span>',
 			$GLOBALS['menu'][76][0]
 		);
 	}

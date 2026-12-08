@@ -122,8 +122,14 @@ final class MenuOrder {
 	}
 
 	/**
-	 * The count of warnings beside the top-level entry, in the bubble WordPress draws beside its own entries: the number
-	 * and its words for assistive technology. Empty when there is none, and when the entry already carries one.
+	 * The count of warnings beside the top-level entry, in the bubble WordPress draws beside its own top-level entries:
+	 * the number and its words for assistive technology. Empty when there is none.
+	 *
+	 * The class is `update-plugins`, not `awaiting-mod`: the colour sheets of wp-admin give the bubble of an open
+	 * top-level menu the colours of the current item only under the first, so with `awaiting-mod` the bubble would not
+	 * stand out from the highlighted entry on a Stonewright page. The inner number carries none of the classes the
+	 * update counters of Plugins, Themes and Dashboard use (`plugin-count`, `update-count`), which wp-admin/js/updates.js
+	 * rewrites; that script looks only inside the links of those three screens.
 	 */
 	private static function warning_count(): string {
 		$count = AdminWarnings::count();
@@ -133,7 +139,7 @@ final class MenuOrder {
 		/* translators: %s: number of Stonewright warnings. */
 		$words = sprintf( _n( '%s warning', '%s warnings', $count, 'stonewright' ), number_format_i18n( $count ) );
 
-		return ' <span class="awaiting-mod sw-menu-count"><span class="sw-menu-count__n" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span>'
+		return ' <span class="update-plugins count-' . $count . ' sw-menu-count"><span class="sw-menu-count__n" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span>'
 			. '<span class="screen-reader-text"> ' . esc_html( $words ) . '</span></span>';
 	}
 
