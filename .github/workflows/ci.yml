@@ -348,6 +348,22 @@ jobs:
           php plugin/bin/verify-jetpack-manifests.php dist/e2e-unpacked/stonewright
       - name: Start wp-env
         run: npx wp-env start --config .wp-env.package.json
+      - name: Check that every plugin of the wp-env config is active
+        # A `wp plugin activate` of wp-env's setup can end without activating its plugin and without an error (see
+        # e2e/fixtures/wp-cli.yml). A spec that needs the plugin would then fail far from the cause, or pass without
+        # testing what it should.
+        run: |
+          set -euo pipefail
+          active="$(npx wp-env --config .wp-env.package.json run cli -- wp plugin list --status=active --field=name --context=cli)"
+          missing=""
+          for plugin in $(node -p 'require("./.wp-env.package.json").plugins.map((source) => require("node:path").basename(source).replace(/\.zip$/, "").replace(/(\.\d+)+$/, "")).join(" ")'); do
+            grep -qxF -- "$plugin" <<<"$active" || missing="$missing $plugin"
+          done
+          if [ -n "$missing" ]; then
+            printf 'Active plugins:\n%s\n' "$active"
+            echo "::error::Plugins of .wp-env.package.json that are not active:$missing"
+            exit 1
+          fi
       - name: Run admin-ui Playwright suite for this viewport group
         env:
           WP_BASE_URL: http://localhost:8888

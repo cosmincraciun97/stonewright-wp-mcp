@@ -158,7 +158,8 @@ The `e2e-admin-ui (<group>)` jobs in `.github/workflows/ci.yml` run in parallel,
 2. Builds and extracts the exact release ZIP layout
 3. Verifies every Jetpack Autoloader manifest path in that extracted archive
 4. Starts its own `wp-env` from `e2e/.wp-env.package.json` with pinned Elementor 3.30.0 and WooCommerce active
-5. Runs `npx playwright test` with the `--project` options of its group
+5. Checks that every plugin of that config is active, and stops with the names of those that are not
+6. Runs `npx playwright test` with the `--project` options of its group
 
 The `e2e-admin-ui` job passes only when every group passes. To run one group locally, pass the same
 options, for example `npx playwright test --project=mobile-390-light --project=mobile-320-light`.
@@ -192,3 +193,7 @@ alongside the same plugin mount.
   and a screenshot captured under `e2e/artifacts/`.
 - Packaging smoke (plugin ZIP layout, vendor include / tests exclude):
   `node scripts/package-verify.mjs`
+- Every `.wp-env*.json` mounts `fixtures/wp-cli.yml` at the WordPress root, which runs WP-CLI in its `cli`
+  context. WP-CLI 3.0 runs `wp plugin` and `wp theme` commands as admin requests by default, and a plugin
+  that redirects after its activation then ends the next `wp plugin activate` of wp-env's setup without
+  activating anything and without an error.
