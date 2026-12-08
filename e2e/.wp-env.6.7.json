@@ -2,6 +2,9 @@
   "core": "WordPress/WordPress#6.7",
   "phpVersion": "8.1",
   "plugins": ["../plugin"],
+  "mappings": {
+    "wp-cli.yml": "./fixtures/wp-cli.yml"
+  },
   "config": {
     "WP_DEBUG": true,
     "WP_DEBUG_LOG": true,

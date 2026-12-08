@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A `wp plugin` or `wp theme` command run with WP-CLI 3.0 within a minute of
+  Stonewright's first activation now does its work. WP-CLI 3.0 runs these
+  commands as admin requests, and Stonewright's one-time redirect to the
+  Overview ended them early, with exit status 0. WP-CLI commands are no longer
+  redirected.
+
 ## [1.0.0-beta.19.2] - 2026-11-20
 
 ### Fixed

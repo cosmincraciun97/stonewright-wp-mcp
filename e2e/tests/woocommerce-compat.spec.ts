@@ -48,8 +48,9 @@ test('Stonewright and WooCommerce activate together without an autoloader fatal'
 	await expect(page.locator('body')).not.toContainText(
 		/critical error|autoload_filemap|deep-copy/i,
 	);
-	await expect(page.locator('tr[data-plugin="woocommerce/woocommerce.php"]:not(.plugin-update-tr)')).toHaveClass(/active/);
-	await expect(page.locator('tr[data-plugin="stonewright/stonewright.php"]:not(.plugin-update-tr)')).toHaveClass(/active/);
+	// The class itself, not a match inside "inactive".
+	await expect(page.locator('tr[data-plugin="woocommerce/woocommerce.php"]:not(.plugin-update-tr)')).toContainClass('active');
+	await expect(page.locator('tr[data-plugin="stonewright/stonewright.php"]:not(.plugin-update-tr)')).toContainClass('active');
 
 	const restIndex = await page.request.get('/wp-json/');
 	expect(restIndex.ok()).toBe(true);
