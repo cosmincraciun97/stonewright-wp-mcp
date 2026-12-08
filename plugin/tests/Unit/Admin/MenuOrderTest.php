@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Stonewright\WpMcp\Tests\Unit\Admin;
 
 use PHPUnit\Framework\TestCase;
+use Stonewright\WpMcp\Admin\AdminWarnings;
 use Stonewright\WpMcp\Admin\MenuOrder;
 use Stonewright\WpMcp\Admin\MenuRegistry;
 
@@ -17,6 +18,7 @@ final class MenuOrderTest extends TestCase {
 		// The page registers itself, as RescuePage::register() does at boot.
 		MenuRegistry::add( 'stonewright-rescue', 'Rescue', 'activity', [ 'order' => 30 ] );
 		unset( $GLOBALS['submenu'] );
+		AdminWarnings::reset_for_tests();
 		$GLOBALS['stonewright_test_actions'] = [];
 		$GLOBALS['stonewright_test_filters'] = [];
 	}
@@ -24,7 +26,8 @@ final class MenuOrderTest extends TestCase {
 	protected function tearDown(): void {
 		$GLOBALS['stonewright_test_user_caps'] = [];
 		MenuRegistry::reset_for_tests();
-		unset( $GLOBALS['submenu'] );
+		unset( $GLOBALS['submenu'], $GLOBALS['menu'], $GLOBALS['admin_page_hooks'] );
+		AdminWarnings::reset_for_tests();
 		$GLOBALS['stonewright_test_actions'] = [];
 		$GLOBALS['stonewright_test_filters'] = [];
 	}
@@ -255,5 +258,110 @@ final class MenuOrderTest extends TestCase {
 		self::assertSame( 'menu-top menu-icon-post', $GLOBALS['menu'][5][4], 'other menus are left alone' );
 		self::assertCount( count( $this->registered() ), $GLOBALS['submenu']['stonewright'] );
 		unset( $GLOBALS['menu'], $GLOBALS['stonewright_test_options'][ MenuOrder::SHOW_OPTION ] );
+	}
+
+	// ---- The count on the top-level entry ------------------------------------------------------------------
+
+	/** @param int $warnings How many warnings the current user would see. */
+	private function with_warnings( int $warnings ): void {
+		$checks = [];
+		for ( $i = 0; $i < $warnings; $i++ ) {
+			$checks[] = [ 'id' => 'warning-' . $i, 'capability' => 'manage_options', 'active' => static fn (): bool => true ];
+		}
+		AdminWarnings::use_checks( $checks );
+		$GLOBALS['stonewright_test_user_caps'] = [ 'manage_options' => true ];
+	}
+
+	public function test_the_top_level_entry_has_no_bubble_while_nothing_is_active(): void {
+		$this->with_warnings( 0 );
+		$GLOBALS['menu']    = $this->top_level();
+		$GLOBALS['submenu'] = [ 'stonewright' => $this->registered() ];
+
+		MenuOrder::apply();
+
+		self::assertSame( 'Stonewright', $GLOBALS['menu'][76][0] );
+	}
+
+	public function test_the_top_level_entry_carries_the_count_with_words_for_assistive_technology(): void {
+		$this->with_warnings( 2 );
+		$GLOBALS['menu']    = $this->top_level();
+		$GLOBALS['submenu'] = [ 'stonewright' => $this->registered() ];
+
+		MenuOrder::apply();
+
+		self::assertSame(
+			'Stonewright <span class="awaiting-mod sw-menu-count"><span class="sw-menu-count__n" aria-hidden="true">2</span><span class="screen-reader-text"> 2 warnings</span></span>',
+			$GLOBALS['menu'][76][0]
+		);
+	}
+
+	public function test_one_warning_is_said_in_the_singular(): void {
+		$this->with_warnings( 1 );
+		$GLOBALS['menu']    = $this->top_level();
+		$GLOBALS['submenu'] = [ 'stonewright' => $this->registered() ];
+
+		MenuOrder::apply();
+
+		self::assertStringEndsWith( '<span class="screen-reader-text"> 1 warning</span></span>', $GLOBALS['menu'][76][0] );
+	}
+
+	public function test_the_bubble_sits_on_the_top_level_entry_only_and_registers_nothing_new(): void {
+		$this->with_warnings( 3 );
+		$GLOBALS['menu']             = $this->top_level();
+		$GLOBALS['submenu']          = [ 'stonewright' => $this->registered() ];
+		$GLOBALS['admin_page_hooks'] = [ 'stonewright' => 'stonewright' ];
+
+		MenuOrder::apply();
+
+		self::assertSame( 'Posts', $GLOBALS['menu'][5][0], 'Another menu is left alone.' );
+		foreach ( $GLOBALS['submenu']['stonewright'] as $item ) {
+			self::assertStringNotContainsString( 'warnings', (string) $item[0], (string) $item[2] );
+		}
+		self::assertSame( [ 'stonewright' => 'stonewright' ], $GLOBALS['admin_page_hooks'], 'The prefix of the screen ids is what the title gave WordPress, and it is not touched.' );
+		self::assertSame( 'stonewright', $GLOBALS['menu'][76][2] );
+		self::assertSame( 'Stonewright', $GLOBALS['menu'][76][3] );
+	}
+
+	public function test_the_bubble_is_not_added_twice(): void {
+		$this->with_warnings( 1 );
+		$GLOBALS['menu']    = $this->top_level();
+		$GLOBALS['submenu'] = [ 'stonewright' => $this->registered() ];
+
+		MenuOrder::apply();
+		$once = $GLOBALS['menu'][76][0];
+		MenuOrder::apply();
+
+		self::assertSame( $once, $GLOBALS['menu'][76][0] );
+	}
+
+	public function test_with_the_entry_hidden_nothing_is_counted_and_it_stays_hidden(): void {
+		$counted = 0;
+		AdminWarnings::use_checks(
+			[ [ 'id' => 'a', 'capability' => 'manage_options', 'active' => static function () use ( &$counted ): bool {
+				++$counted;
+				return true;
+			} ] ]
+		);
+		$GLOBALS['stonewright_test_user_caps']                         = [ 'manage_options' => true ];
+		$GLOBALS['stonewright_test_options'][ MenuOrder::SHOW_OPTION ] = false;
+		$GLOBALS['menu']    = $this->top_level();
+		$GLOBALS['submenu'] = [ 'stonewright' => $this->registered() ];
+
+		MenuOrder::apply();
+
+		self::assertSame( 0, $counted, 'Nothing would show it.' );
+		self::assertSame( 'Stonewright', $GLOBALS['menu'][76][0] );
+		self::assertSame( 'menu-top toplevel_page_stonewright ' . MenuOrder::HIDDEN_CLASS, $GLOBALS['menu'][76][4] );
+		unset( $GLOBALS['stonewright_test_options'][ MenuOrder::SHOW_OPTION ] );
+	}
+
+	public function test_a_menu_without_the_stonewright_entry_is_left_alone(): void {
+		$this->with_warnings( 2 );
+		$GLOBALS['menu']    = [ 5 => [ 'Posts', 'edit_posts', 'edit.php', '', 'menu-top menu-icon-post' ] ];
+		$GLOBALS['submenu'] = [ 'stonewright' => $this->registered() ];
+
+		MenuOrder::apply();
+
+		self::assertSame( [ 5 => [ 'Posts', 'edit_posts', 'edit.php', '', 'menu-top menu-icon-post' ] ], $GLOBALS['menu'] );
 	}
 }
