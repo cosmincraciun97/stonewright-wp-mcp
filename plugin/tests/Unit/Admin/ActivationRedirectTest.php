@@ -91,6 +91,22 @@ final class ActivationRedirectTest extends TestCase {
 		self::assertFalse( ActivationRedirect::maybe_redirect() );
 	}
 
+	/**
+	 * WP-CLI 3.0 runs `wp plugin` and `wp theme` commands as an admin request, so `admin_init` fires inside them. A
+	 * redirect there would end the command before it did its work, with exit status 0.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_wp_cli_command_is_never_redirected_and_leaves_the_flag_for_the_browser(): void {
+		define( 'WP_CLI', true );
+		ActivationRedirect::arm();
+
+		self::assertFalse( ActivationRedirect::maybe_redirect() );
+		self::assertArrayNotHasKey( 'stonewright_test_last_redirect', $GLOBALS );
+		self::assertTrue( (bool) get_transient( ActivationRedirect::TRANSIENT ), 'The next admin page opened in a browser still goes to the Overview.' );
+	}
+
 	public function test_it_runs_early_in_the_admin_request(): void {
 		ActivationRedirect::register();
 
