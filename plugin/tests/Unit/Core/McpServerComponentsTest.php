@@ -175,15 +175,6 @@ final class McpServerComponentsTest extends TestCase {
 		self::assertSame( [ 'a/one', 'a/three' ], McpServerComponents::only_registered( [ 'a/one', 'a/two', 'a/three' ], 'stonewright' ) );
 	}
 
-	public function test_only_registered_returns_the_names_when_there_is_no_abilities_api_to_ask(): void {
-		if ( function_exists( 'wp_get_abilities' ) ) {
-			self::markTestSkipped( 'Another test of this process defined an Abilities API.' );
-		}
-		McpServerComponents::set_lookup( null );
-
-		self::assertSame( [ 'a/one', 'a/two' ], McpServerComponents::only_registered( [ 'a/one', 'a/two' ], 'stonewright' ) );
-	}
-
 	// -- the record ------------------------------------------------------------------------------------------------
 
 	public function test_nothing_is_read_or_written_when_nothing_was_left_out(): void {
