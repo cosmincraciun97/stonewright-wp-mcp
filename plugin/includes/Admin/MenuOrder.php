@@ -44,13 +44,21 @@ final class MenuOrder {
 	/**
 	 * Reorder and rename the entries under the Stonewright top-level menu. With the sidebar setting off, the top-level
 	 * item keeps its registration and is only hidden, so every Stonewright address and the links on the Plugins
-	 * screen keep working.
+	 * screen keep working. With it on, the item carries the number of warnings the current user would see on a
+	 * Stonewright screen, because the warnings show on those screens only.
 	 */
 	public static function apply(): void {
 		global $menu, $submenu;
-		if ( ! self::is_shown() && is_array( $menu ) ) {
+		if ( is_array( $menu ) ) {
+			$shown = self::is_shown();
 			foreach ( $menu as $position => $item ) {
-				if ( is_array( $item ) && MenuRegistry::PARENT === ( $item[2] ?? null ) ) {
+				if ( ! is_array( $item ) || MenuRegistry::PARENT !== ( $item[2] ?? null ) ) {
+					continue;
+				}
+				if ( $shown ) {
+					$title = (string) ( $item[0] ?? '' );
+					$menu[ $position ][0] = str_contains( $title, 'sw-menu-count' ) ? $title : $title . self::warning_count(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The count is appended after the menu was registered, so the screen ids, which WordPress derives from the title it was given, do not change.
+				} else {
 					$menu[ $position ][4] = trim( (string) ( $item[4] ?? '' ) . ' ' . self::HIDDEN_CLASS ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Hiding the item keeps its registration.
 				}
 			}
@@ -111,6 +119,22 @@ final class MenuOrder {
 		$title = $entry['beta'] ? AdminShell::beta_menu_title( $label ) : $label;
 
 		return $title . self::menu_count( $entry );
+	}
+
+	/**
+	 * The count of warnings beside the top-level entry, in the bubble WordPress draws beside its own entries: the number
+	 * and its words for assistive technology. Empty when there is none, and when the entry already carries one.
+	 */
+	private static function warning_count(): string {
+		$count = AdminWarnings::count();
+		if ( $count < 1 ) {
+			return '';
+		}
+		/* translators: %s: number of Stonewright warnings. */
+		$words = sprintf( _n( '%s warning', '%s warnings', $count, 'stonewright' ), number_format_i18n( $count ) );
+
+		return ' <span class="awaiting-mod sw-menu-count"><span class="sw-menu-count__n" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span>'
+			. '<span class="screen-reader-text"> ' . esc_html( $words ) . '</span></span>';
 	}
 
 	/**
