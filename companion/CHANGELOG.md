@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.20] - 2026-12-09
+
 ### Security
 
 - Update the shipped dependencies that `npm audit` flagged: cross-spawn 7.1.2

@@ -93,12 +93,12 @@ test('release workflow publishes exactly zip, companion tgz, and SHA256SUMS', ()
 test('README exposes one validated supported public beta path', () => {
 	assert.match(readme, /<!-- supported-release:start -->/);
 	assert.match(readme, /<!-- supported-release:end -->/);
-	assert.match(readme, /Current release: 1\.0\.0-beta\.19\.2 — Public Beta/);
-	assert.match(readme, /releases\/tag\/v1\.0\.0-beta\.19\.2/);
-	assert.match(readme, /releases\/download\/v1\.0\.0-beta\.19\.2\/stonewright-1\.0\.0-beta\.19\.2\.zip/);
-	assert.match(readme, /releases\/download\/v1\.0\.0-beta\.19\.2\/stonewright-companion-1\.0\.0-beta\.19\.2\.tgz/);
-	assert.match(readme, /releases\/download\/v1\.0\.0-beta\.19\.2\/SHA256SUMS\.txt/);
-	assert.doesNotMatch(readme, /1\.0\.0-beta\.19\.2.*not released/i);
+	assert.match(readme, /Current release: 1\.0\.0-beta\.20 — Public Beta/);
+	assert.match(readme, /releases\/tag\/v1\.0\.0-beta\.20/);
+	assert.match(readme, /releases\/download\/v1\.0\.0-beta\.20\/stonewright-1\.0\.0-beta\.20\.zip/);
+	assert.match(readme, /releases\/download\/v1\.0\.0-beta\.20\/stonewright-companion-1\.0\.0-beta\.20\.tgz/);
+	assert.match(readme, /releases\/download\/v1\.0\.0-beta\.20\/SHA256SUMS\.txt/);
+	assert.doesNotMatch(readme, /1\.0\.0-beta\.20.*not released/i);
 	assert.match(readme, /docs\/installation\.md/);
 	assert.match(docsFreshness, /supported-release:start/);
 });
