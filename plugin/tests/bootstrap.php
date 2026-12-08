@@ -253,6 +253,12 @@ if ( ! function_exists( 'is_user_logged_in' ) ) {
 	}
 }
 
+if ( ! function_exists( 'rest_authorization_required_code' ) ) {
+	function rest_authorization_required_code(): int {
+		return is_user_logged_in() ? 403 : 401;
+	}
+}
+
 if ( ! function_exists( 'current_user_can' ) ) {
 	function current_user_can( string $cap, mixed ...$args ): bool {
 		// Allow tests to inject a callable that receives ($cap, ...$args) for
