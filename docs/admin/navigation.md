@@ -112,6 +112,8 @@ Sandbox).
 - After the first activation on a site, WordPress opens the Overview once. It does
   not redirect after a bulk activation, in the network admin, for people who cannot
   manage options, or on a site that has already chosen whether Stonewright is on.
+  A WP-CLI command is never redirected. After `wp plugin activate`, the first admin
+  page opened in a browser within a minute goes to the Overview.
 
 ## For developers
 
