@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Stonewright\WpMcp\Core;
 
+use Stonewright\WpMcp\Security\Permissions;
+
 /**
  * Stonewright's registered Abilities API object.
  *
@@ -42,6 +44,11 @@ final class RegisteredAbility extends \WP_Ability {
 	/**
 	 * Compatibility permission check for the standalone REST run controller.
 	 *
+	 * Only the runtimes that run an ability by name reach this method: the MCP adapter, the
+	 * Abilities REST routes and the AI client. They all need the capability that the Stonewright
+	 * MCP servers require, so it is checked first, before the input is touched. The plugin's own
+	 * routes call the ability object and answer to their own permission checks.
+	 *
 	 * Direct callers, such as the MCP adapter and that controller, have not normalised or
 	 * validated the input, so the check does both before the permission callback runs.
 	 *
@@ -49,6 +56,14 @@ final class RegisteredAbility extends \WP_Ability {
 	 * @return bool|\WP_Error Whether execution is allowed.
 	 */
 	public function has_permission( $input = [] ) {
+		if ( ! Permissions::can_use_mcp_transport() ) {
+			return new \WP_Error(
+				'stonewright_mcp_capability_required',
+				__( 'Sorry, you are not allowed to use Stonewright over this interface.', 'stonewright' ),
+				[ 'status' => rest_authorization_required_code() ]
+			);
+		}
+
 		$input = self::normalise_adapter_input( $input );
 
 		if ( null !== $this->validated && $this->validated[0] === $input ) {
