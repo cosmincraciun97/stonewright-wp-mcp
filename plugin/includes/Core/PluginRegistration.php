@@ -5,6 +5,7 @@ namespace Stonewright\WpMcp\Core;
 
 use Stonewright\WpMcp\Admin\AbilitiesPage;
 use Stonewright\WpMcp\Admin\AdminBarIndicator;
+use Stonewright\WpMcp\Admin\AdminScreens;
 use Stonewright\WpMcp\Admin\ActivationRedirect;
 use Stonewright\WpMcp\Admin\AdminBootstrap;
 use Stonewright\WpMcp\Admin\AuditLogPage;
@@ -355,10 +356,19 @@ final class PluginRegistration {
 	}
 
 	/**
-	 * Persistent admin notice when domain lock blocks effective enablement.
+	 * Whether the notice is showing its message: the operator requested enablement and the site's origin no longer
+	 * matches the locked one. check_domain_lock() hooks the notice under the same two conditions, so this is what the
+	 * menu count asks.
+	 */
+	public static function domain_mismatch_active(): bool {
+		return PluginEffectiveState::enabled_requested() && ! DomainLock::check();
+	}
+
+	/**
+	 * Persistent admin notice when domain lock blocks effective enablement. Shown on Stonewright's screens.
 	 */
 	public static function domain_mismatch_admin_notice(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! AdminScreens::is_stonewright_screen() ) {
 			return;
 		}
 		if ( DomainLock::check() ) {

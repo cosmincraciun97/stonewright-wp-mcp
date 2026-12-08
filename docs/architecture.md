@@ -539,7 +539,7 @@ server API Stonewright calls: version 0.5.0 or newer, the `instance()` and 13-ar
 server from (the `McpServer` constructor included). Such a copy is used without a Jetpack manifest
 and is reported as `foreign_adapter`, and a mixed family (the adapter class from one copy, the rest
 from another) is reported as a warning. A copy that fails the check leaves the route unregistered:
-the owner and version are shown in an admin notice, on Troubleshoot, in `site-capabilities` and
+the owner and version are shown in an admin notice on Stonewright's screens (counted on the menu entry), on Troubleshoot, in `site-capabilities` and
 `task-start`, and both MCP routes answer HTTP 503 with the same explanation.
 The preflight judges the PHP server API, not the wire protocol. Jetpack Autoloader
 selects the newest adapter among the active plugins that ship one, so a newer copy

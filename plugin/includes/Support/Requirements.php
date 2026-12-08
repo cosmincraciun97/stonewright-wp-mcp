@@ -24,8 +24,14 @@ final class Requirements {
 		return version_compare( $wp_version, STONEWRIGHT_MIN_WP, '>=' );
 	}
 
+	/**
+	 * Printed while the plugin refuses to load, so no Stonewright screen exists: it shows on the Plugins screen,
+	 * where the plugin is listed and can be deactivated. It cannot use the shared screen rule, whose classes are not
+	 * loaded in this state.
+	 */
 	public static function render_notice(): void {
-		if ( ! current_user_can( 'activate_plugins' ) ) {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! current_user_can( 'activate_plugins' ) || ! is_object( $screen ) || ! in_array( (string) $screen->id, [ 'plugins', 'plugins-network' ], true ) ) {
 			return;
 		}
 

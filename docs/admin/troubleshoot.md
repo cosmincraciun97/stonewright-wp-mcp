@@ -151,7 +151,7 @@ or disables the other plugin.
   plugin that bundles the adapter, to a release inside the range.
 - *A copy Stonewright cannot use* (older than 0.5.0, a different server API, or parts missing).
   The route `/wp-json/mcp/stonewright` cannot be served, so no MCP client can connect, although
-  abilities still run inside WordPress. An error notice on every Stonewright screen, the Plugins screen and the Dashboard
+  abilities still run inside WordPress. An error notice on Stonewright's screens
   (administrators only; **Dismiss for 7 days** hides it for that user, and it returns when the owner
   or version of the loaded copy changes), an **MCP
   route unavailable** notice in the **MCP runtime compatibility** card on Troubleshoot, a failed **MCP runtime** check in the connection checks,

@@ -23,7 +23,9 @@ own page.
 
 Sources:
 - `plugin/includes/Admin/MenuRegistry.php` (the hubs, tabs, titles and order)
-- `plugin/includes/Admin/MenuOrder.php` (orders and names the sidebar entries)
+- `plugin/includes/Admin/MenuOrder.php` (orders and names the sidebar entries, and adds the warning count)
+- `plugin/includes/Admin/AdminScreens.php` (which screens are Stonewright's)
+- `plugin/includes/Admin/AdminWarnings.php` (how many warnings the current user would see)
 - `plugin/includes/Admin/AdminShell.php` (the frame every page is printed in)
 - `plugin/includes/Admin/Ui/Band.php` (the band)
 
@@ -44,6 +46,13 @@ need attention, with the words "needing attention" for screen readers. While the
 "This feature is experimental." It appears at once, and also in the folded sidebar's flyout
 and in the mobile menu. The marker cannot be focused; screen readers read the same words as
 part of the entry.
+
+The top-level **Stonewright** entry shows the same bubble with a number while a warning is waiting for you, for
+example "2", with the words "2 warnings" for screen readers. Stonewright's warnings show on its own pages only (see
+Notices), so the number is how you notice one from another screen. It counts the warnings you would see on a
+Stonewright page: a warning that needs a capability you do not have is not counted, and a blocked-MCP-route warning
+you dismissed is not counted for you. There is no bubble when nothing is waiting, and none while the sidebar entry is
+hidden by the **Show in admin menu** setting in Setup, Settings. The admin bar indicator stays either way.
 
 ## The band
 
@@ -89,6 +98,17 @@ Every page starts the same way:
 
 ## Notices
 
+- Stonewright's own warnings show on Stonewright's pages only: the **Stonewright** page and every page
+  under its menu (the Rescue page included, in any language of the menu). They no longer show on the
+  Plugins screen, the Dashboard or other WordPress screens. The pages that are not in the menu (the
+  sandbox library and the block queue) are not counted as Stonewright pages for this. These warnings are:
+  production environment with a mode that is not production-safe, a sandbox file that crashed, a second
+  installed copy of Stonewright, missing OAuth keys, a blocked MCP route, a changed domain, and a rescue
+  helper that could not be installed. The count on the sidebar entry (see above) tells you one is waiting.
+- Two warnings are printed while Stonewright cannot run, so no Stonewright page exists: the requirements
+  (PHP and WordPress version) are not met, and a second copy of Stonewright is active. They show on the
+  Plugins screen. The rescue safe mode banner, with its **Leave safe mode** link, is part of the rescue
+  helper and stays on every admin screen while safe mode is on.
 - A notice a Stonewright page prints in its own content stays where the page printed
   it. Nothing moves it, folds it or removes it on a timer.
 - Notices that WordPress and other plugins print stay where WordPress places them,

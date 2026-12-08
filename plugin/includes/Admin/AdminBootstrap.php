@@ -72,19 +72,23 @@ final class AdminBootstrap {
 	}
 
 	/**
-	 * P0: production environment with non-production-safe Stonewright mode.
+	 * Whether the environment is production while the Stonewright mode is not production-safe. The notice and the
+	 * count on the menu entry both ask it.
+	 */
+	public static function production_mode_mismatch(): bool {
+		return function_exists( 'wp_get_environment_type' )
+			&& 'production' === wp_get_environment_type()
+			&& 'production-safe' !== SiteMode::current();
+	}
+
+	/**
+	 * P0: production environment with non-production-safe Stonewright mode. Shown on Stonewright's screens.
 	 */
 	public static function production_mode_mismatch_notice(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		if ( ! function_exists( 'wp_get_environment_type' ) || 'production' !== wp_get_environment_type() ) {
+		if ( ! current_user_can( 'manage_options' ) || ! AdminScreens::is_stonewright_screen() || ! self::production_mode_mismatch() ) {
 			return;
 		}
 		$mode = SiteMode::current();
-		if ( 'production-safe' === $mode ) {
-			return;
-		}
 		echo '<div class="notice notice-error stonewright-notice"><p><strong>';
 		echo esc_html__( 'Stonewright P0:', 'stonewright' );
 		echo '</strong> ';

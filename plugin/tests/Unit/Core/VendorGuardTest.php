@@ -5,6 +5,7 @@ namespace Stonewright\WpMcp\Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
 use Stonewright\WpMcp\Core\VendorGuard;
+use Stonewright\WpMcp\Tests\Unit\Admin\Fixtures\StonewrightMenu;
 
 /**
  * @covers \Stonewright\WpMcp\Core\VendorGuard
@@ -12,6 +13,8 @@ use Stonewright\WpMcp\Core\VendorGuard;
 final class VendorGuardTest extends TestCase {
 
 	protected function setUp(): void {
+		StonewrightMenu::register();
+		StonewrightMenu::on_screen( 'toplevel_page_stonewright' );
 		$GLOBALS['stonewright_test_rest_routes'] = [];
 		$GLOBALS['stonewright_test_actions']     = [];
 		$GLOBALS['stonewright_test_user_caps']   = [ 'manage_options' => true ];
@@ -19,6 +22,7 @@ final class VendorGuardTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		StonewrightMenu::reset();
 		VendorGuard::reset_for_tests();
 		$GLOBALS['stonewright_test_user_caps'] = [];
 	}

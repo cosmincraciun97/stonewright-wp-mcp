@@ -28,14 +28,15 @@ if ( function_exists( 'mb_internal_encoding' ) ) {
 
 if ( defined( 'STONEWRIGHT_FILE' ) ) {
 	// Another Stonewright copy, in another plugin folder, loaded first and runs; this one does nothing. Say so on the
-	// Plugins screen and the Dashboard, because the copy that runs can be the older one.
+	// Plugins screen, because the copy that runs can be the older one. This copy loads none of its classes, so
+	// it checks the screen id itself.
 	$stonewright_skipped_file = __FILE__;
 	if ( function_exists( 'add_action' ) && realpath( (string) STONEWRIGHT_FILE ) !== realpath( $stonewright_skipped_file ) ) {
 		add_action(
 			'admin_notices',
 			static function () use ( $stonewright_skipped_file ): void {
 				$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-				if ( ! current_user_can( 'activate_plugins' ) || null === $screen || ! in_array( (string) $screen->id, [ 'plugins', 'plugins-network', 'dashboard', 'dashboard-network' ], true ) ) {
+				if ( ! current_user_can( 'activate_plugins' ) || null === $screen || ! in_array( (string) $screen->id, [ 'plugins', 'plugins-network' ], true ) ) {
 					return;
 				}
 				$skipped = get_file_data( $stonewright_skipped_file, [ 'version' => 'Version' ] );

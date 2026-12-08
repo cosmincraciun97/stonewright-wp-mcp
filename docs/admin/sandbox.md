@@ -195,7 +195,7 @@ handler:
 
 1. Renames the file to `mu-plugins/stonewright-sandbox-slug.php.crashed`.
 2. Logs the error to the Stonewright audit log.
-3. Schedules an admin notice shown on the next page load.
+3. Schedules an admin notice, shown to administrators on Stonewright's pages from the next page load.
 
 The file is no longer loaded on subsequent requests. To recover, open the
 draft in the editor, fix the error, and re-activate (which re-runs static

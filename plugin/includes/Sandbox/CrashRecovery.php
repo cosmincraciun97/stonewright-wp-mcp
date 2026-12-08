@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Stonewright\WpMcp\Sandbox;
 
+use Stonewright\WpMcp\Admin\AdminScreens;
 use Stonewright\WpMcp\Security\AuditLog;
 
 /**
@@ -80,26 +81,36 @@ final class CrashRecovery {
 	}
 
 	/**
-	 * Displays an admin notice listing any .crashed sandbox files.
+	 * The names of the sandbox files that crashed and were disabled. The notice and the count on the menu entry
+	 * both ask for them.
+	 *
+	 * @return list<string>
+	 */
+	public static function crashed_files(): array {
+		$pattern = SandboxFiles::mu_dir() . '/' . SandboxFiles::active_prefix() . '*.php.crashed';
+		$files   = glob( $pattern );
+
+		return is_array( $files ) ? array_values( array_map( 'basename', $files ) ) : [];
+	}
+
+	/**
+	 * Displays an admin notice listing any .crashed sandbox files, to administrators, on Stonewright's screens.
 	 *
 	 * Hook this onto 'admin_notices'.
 	 */
 	public static function admin_notice(): void {
-		$mu_dir  = SandboxFiles::mu_dir();
-		$prefix  = SandboxFiles::active_prefix();
-		$pattern = $mu_dir . '/' . $prefix . '*.php.crashed';
-		$files   = glob( $pattern );
-
-		if ( empty( $files ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! AdminScreens::is_stonewright_screen() ) {
 			return;
 		}
+		$names = self::crashed_files();
+		if ( [] === $names ) {
+			return;
+		}
+		$list = implode( ', ', array_map( 'esc_html', $names ) );
 
-		$names = array_map( 'basename', $files );
-		$list  = implode( ', ', array_map( 'esc_html', $names ) );
-
-		echo '<div class="notice notice-error stonewright-notice"><p><strong>Stonewright Sandbox:</strong> ';
-		echo 'The following sandbox file(s) caused a fatal error and have been automatically disabled: ';
-		echo $list; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $names already escaped via esc_html above.
-		echo '. Please review and fix them before re-activating.</p></div>';
+		echo '<div class="notice notice-error stonewright-notice"><p><strong>' . esc_html__( 'Stonewright Sandbox:', 'stonewright' ) . '</strong> ';
+		echo esc_html__( 'The following sandbox file(s) caused a fatal error and have been automatically disabled:', 'stonewright' ) . ' ';
+		echo $list; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each name is escaped with esc_html above.
+		echo '. ' . esc_html__( 'Please review and fix them before re-activating.', 'stonewright' ) . '</p></div>';
 	}
 }

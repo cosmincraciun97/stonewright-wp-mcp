@@ -49,8 +49,8 @@ final class RescueBootstrap {
 		add_action( 'init', [ RescueInstaller::class, 'maybe_upgrade' ], 16, 0 );
 		add_action( 'admin_init', [ RescueInstaller::class, 'on_admin_init' ], 10, 0 );
 		add_action( 'upgrader_process_complete', [ RescueInstaller::class, 'force_next_check' ], 10, 0 );
+		// Stonewright registers no screen in the network admin, so a notice that follows the screen rule has no place there.
 		add_action( 'admin_notices', [ RescueInstaller::class, 'admin_notice' ] );
-		add_action( 'network_admin_notices', [ RescueInstaller::class, 'admin_notice' ] );
 
 		RescueSafeBoot::register();
 		RescueRecoveryEmail::register();

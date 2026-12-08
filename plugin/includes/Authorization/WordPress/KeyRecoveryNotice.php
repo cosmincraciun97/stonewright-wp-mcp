@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Stonewright\WpMcp\Authorization\WordPress;
 
+use Stonewright\WpMcp\Admin\AdminScreens;
 use Stonewright\WpMcp\Security\Permissions;
 
 /**
@@ -31,8 +32,14 @@ final class KeyRecoveryNotice {
 		add_action( 'admin_post_' . self::ACTION, [ $this, 'handle' ] );
 	}
 
+	/** Whether the keys are missing or unusable: what the notice is about. The menu count asks it too. */
+	public function keys_missing(): bool {
+		return ! $this->keys->ready();
+	}
+
+	/** Prints the notice, and the line after a retry, on Stonewright's screens. */
 	public function render(): void {
-		if ( ! Permissions::manage_options() ) {
+		if ( ! Permissions::manage_options() || ! AdminScreens::is_stonewright_screen() ) {
 			return;
 		}
 		$result = isset( $_GET[ self::RESULT_ARG ] ) ? sanitize_key( wp_unslash( (string) $_GET[ self::RESULT_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only flag set by the retry redirect.
