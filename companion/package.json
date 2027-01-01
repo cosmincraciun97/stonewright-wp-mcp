@@ -64,7 +64,7 @@
 		"postinstall": "node scripts/postinstall.mjs"
 	},
 	"dependencies": {
-		"@modelcontextprotocol/sdk": "^1.32.1",
+		"@modelcontextprotocol/sdk": "^1.32.3",
 		"dotenv": "^16.4.5",
 		"smol-toml": "1.9.1",
 		"zod": "^4.6.7"
@@ -75,7 +75,7 @@
 		"@types/node": "^20.14.0",
 		"@typescript-eslint/eslint-plugin": "^7.13.0",
 		"@typescript-eslint/parser": "^7.13.0",
-		"ajv": "^8.20.0",
+		"ajv": "^8.21.0",
 		"eslint": "^8.57.0",
 		"json-schema-to-typescript": "^15.0.4",
 		"tsup": "^8.5.1",
